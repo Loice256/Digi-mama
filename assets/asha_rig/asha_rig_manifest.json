@@ -1,0 +1,79 @@
+{
+  "canvas": {
+    "width": 892,
+    "height": 1024
+  },
+  "skinRgb": [
+    198,
+    250,
+    184
+  ],
+  "neckRgb": [
+    94,
+    162,
+    78
+  ],
+  "pivots": {
+    "head": {
+      "x": 0.5717488789237668,
+      "y": 0.583984375
+    },
+    "armWave": {
+      "x": 0.6748878923766816,
+      "y": 0.640625
+    },
+    "armRest": {
+      "x": 0.43946188340807174,
+      "y": 0.65625
+    },
+    "body": {
+      "x": 0.554932735426009,
+      "y": 0.95703125
+    },
+    "heart": {
+      "x": 0.5863228699551569,
+      "y": 0.681640625
+    }
+  },
+  "features": {
+    "leftEye": {
+      "x": 0.2802690582959641,
+      "y": 0.400390625,
+      "w": 0.17825112107623317,
+      "h": 0.1123046875
+    },
+    "rightEye": {
+      "x": 0.5986547085201793,
+      "y": 0.29296875,
+      "w": 0.16928251121076232,
+      "h": 0.1435546875
+    },
+    "mouth": {
+      "x": 0.48878923766816146,
+      "y": 0.4716796875,
+      "w": 0.12331838565022421,
+      "h": 0.0439453125
+    }
+  },
+  "stateMachine": {
+    "name": "AshaController",
+    "states": [
+      "Idle",
+      "Welcome",
+      "Listening",
+      "Thinking",
+      "Speaking",
+      "Happy",
+      "Celebrating",
+      "Encouraging",
+      "Reassuring"
+    ],
+    "inputs": {
+      "isListening": "boolean",
+      "isSpeaking": "boolean",
+      "isThinking": "boolean",
+      "isHappy": "boolean",
+      "celebrate": "trigger"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+name: digimama_app
+description: "DigiMama — Offline-first maternal health, pregnancy care, baby growth, and Asha companion platform."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.6.1
+  sqflite: ^2.4.2
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  shared_preferences: ^2.5.3
+  intl: ^0.20.2
+  google_fonts: ^6.2.1
+  flutter_tts: ^4.2.5
+  speech_to_text: ^7.4.0
+  fl_chart: ^0.68.0
+  connectivity_plus: ^7.0.0
+  uuid: ^4.5.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/asha_rig/
+    - assets/asha_poses/

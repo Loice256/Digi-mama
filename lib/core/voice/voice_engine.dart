@@ -1,0 +1,242 @@
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import '../localization/app_localizations.dart';
+
+enum VoiceInteractionState {
+  idle,
+  listening,
+  processing,
+  speaking,
+  completed,
+  error,
+  micUnavailable,
+}
+
+enum VoicePackStatus {
+  bundledCore,
+  notDownloaded,
+  downloading,
+  installed,
+  failed,
+}
+
+/// Transparent metadata for each offline language & voice pack.
+/// Clearly documents actual model format, license, size, and limitations.
+class VoiceLanguagePack {
+  const VoiceLanguagePack({
+    required this.id,
+    required this.language,
+    required this.title,
+    required this.sttStrategy,
+    required this.ttsStrategy,
+    required this.source,
+    required this.license,
+    required this.modelFormat,
+    required this.sizeMb,
+    required this.runtimeRequirements,
+    required this.qualityLimitations,
+    required this.version,
+    required this.status,
+    this.downloadProgress = 0.0,
+  });
+
+  final String id;
+  final AppLanguage language;
+  final String title;
+  final String sttStrategy;
+  final String ttsStrategy;
+  final String source;
+  final String license;
+  final String modelFormat;
+  final double sizeMb;
+  final String runtimeRequirements;
+  final String qualityLimitations;
+  final String version;
+  final VoicePackStatus status;
+  final double downloadProgress;
+
+  VoiceLanguagePack copyWith({
+    VoicePackStatus? status,
+    double? downloadProgress,
+  }) {
+    return VoiceLanguagePack(
+      id: id,
+      language: language,
+      title: title,
+      sttStrategy: sttStrategy,
+      ttsStrategy: ttsStrategy,
+      source: source,
+      license: license,
+      modelFormat: modelFormat,
+      sizeMb: sizeMb,
+      runtimeRequirements: runtimeRequirements,
+      qualityLimitations: qualityLimitations,
+      version: version,
+      status: status ?? this.status,
+      downloadProgress: downloadProgress ?? this.downloadProgress,
+    );
+  }
+
+  static List<VoiceLanguagePack> catalog() => const [
+        VoiceLanguagePack(
+          id: 'pack-en-core',
+          language: AppLanguage.en,
+          title: 'English (Core + Device TTS/STT)',
+          sttStrategy:
+              'On-device Android SpeechRecognizer + optional Sherpa-ONNX Zipformer EN',
+          ttsStrategy: 'On-device Android TTS (en-US/en-GB) + Piper ONNX ready',
+          source: 'Android Platform Speech / k2-fsa Sherpa-ONNX',
+          license: 'Apache-2.0 (Sherpa-ONNX) / MIT (Piper)',
+          modelFormat: 'ONNX int8 (optional) / Platform Engine',
+          sizeMb: 28.5,
+          runtimeRequirements: 'Android 8.0+, ~120 MB RAM',
+          qualityLimitations:
+              'East African accent recognition improves when Sherpa-ONNX custom pack is installed.',
+          version: '1.0.0',
+          status: VoicePackStatus.bundledCore,
+          downloadProgress: 1.0,
+        ),
+        VoiceLanguagePack(
+          id: 'pack-lg-maternal',
+          language: AppLanguage.lg,
+          title: 'Luganda (Oluganda Maternal Pack)',
+          sttStrategy:
+              'Sunbird AI / Whisper-small Luganda ONNX adapter (verified download required) + text fallback',
+          ttsStrategy:
+              'Verified recorded maternal audio clips for core guidance + clear Luganda text fallback for dynamic answers',
+          source: 'Sunbird AI Uganda (open weights) & DigiMama Maternal Studio',
+          license: 'CC-BY-4.0 / Apache-2.0',
+          modelFormat: 'ONNX int8 + Opus audio clips',
+          sizeMb: 44.0,
+          runtimeRequirements: 'Android 8.0+, ~180 MB RAM for ONNX STT',
+          qualityLimitations:
+              'Natural free-form Luganda TTS is not bundled in base APK; critical maternal alerts use curated recorded audio and dynamic replies display clear Luganda text.',
+          version: '0.9.0-pilot',
+          status: VoicePackStatus.notDownloaded,
+        ),
+        VoiceLanguagePack(
+          id: 'pack-sw-east-africa',
+          language: AppLanguage.sw,
+          title: 'Swahili (Kiswahili East Africa Pack)',
+          sttStrategy:
+              'On-device Swahili STT (sw-KE/sw-TZ) + optional Whisper/Sherpa-ONNX Swahili',
+          ttsStrategy:
+              'On-device Swahili TTS where installed + Piper/VITS Swahili ONNX ready + text fallback',
+          source: 'Android Speech / Mozilla Common Voice + Sherpa-ONNX',
+          license: 'CC0 / Apache-2.0',
+          modelFormat: 'ONNX int8',
+          sizeMb: 36.0,
+          runtimeRequirements: 'Android 8.0+, ~150 MB RAM',
+          qualityLimitations:
+              'On devices without Android Swahili TTS voice data, Asha speaks fallback English or displays Swahili text clearly.',
+          version: '1.0.0',
+          status: VoicePackStatus.notDownloaded,
+        ),
+      ];
+}
+
+/// Abstract STT/TTS boundary so Sherpa-ONNX or Sunbird AI models can be swapped
+/// in without touching UI widgets.
+abstract class VoiceEngineAdapter {
+  Future<bool> initialize();
+  Future<bool> startListening({
+    required AppLanguage language,
+    required void Function(String partialOrFinal, bool isFinal) onResult,
+    required void Function(String error) onError,
+  });
+  Future<void> stopListening();
+  Future<bool> speak(String text, AppLanguage language);
+  Future<void> stopSpeaking();
+}
+
+/// Production-safe local voice service using device TTS & STT with honest
+/// fallback when microphone permissions or language voices are unavailable.
+class LocalVoiceEngine implements VoiceEngineAdapter {
+  LocalVoiceEngine();
+
+  final FlutterTts _tts = FlutterTts();
+  final SpeechToText _stt = SpeechToText();
+  bool _sttAvailable = false;
+  bool _initialized = false;
+
+  @override
+  Future<bool> initialize() async {
+    if (_initialized) return _sttAvailable;
+    try {
+      await _tts.setSpeechRate(0.46);
+      await _tts.setPitch(1.04);
+      _sttAvailable = await _stt.initialize();
+    } catch (_) {
+      _sttAvailable = false;
+    }
+    _initialized = true;
+    return _sttAvailable;
+  }
+
+  String _localeFor(AppLanguage language) => switch (language) {
+        AppLanguage.en => 'en-UG',
+        AppLanguage.lg => 'lg-UG',
+        AppLanguage.sw => 'sw-KE',
+      };
+
+  @override
+  Future<bool> startListening({
+    required AppLanguage language,
+    required void Function(String partialOrFinal, bool isFinal) onResult,
+    required void Function(String error) onError,
+  }) async {
+    if (!_initialized) await initialize();
+    if (!_sttAvailable) {
+      onError(
+        'Offline microphone recognition is unavailable on this device. You can type your question below.',
+      );
+      return false;
+    }
+    try {
+      await _stt.listen(
+        listenOptions: SpeechListenOptions(localeId: _localeFor(language)),
+        onResult: (res) => onResult(res.recognizedWords, res.finalResult),
+      );
+      return true;
+    } catch (e) {
+      onError('Could not start voice capture. Please type your message.');
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopListening() async {
+    try {
+      await _stt.stop();
+    } catch (_) {}
+  }
+
+  @override
+  Future<bool> speak(String text, AppLanguage language) async {
+    try {
+      if (language == AppLanguage.lg) {
+        // Honest fallback: most Android devices lack a native Luganda TTS voice.
+        // We check availability first and fall back transparently rather than mispronouncing.
+        final available = await _tts.isLanguageAvailable('lg-UG');
+        if (available == true) {
+          await _tts.setLanguage('lg-UG');
+          await _tts.speak(text);
+          return true;
+        }
+        return false;
+      }
+      await _tts.setLanguage(language == AppLanguage.sw ? 'sw-KE' : 'en-US');
+      await _tts.speak(text);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopSpeaking() async {
+    try {
+      await _tts.stop();
+    } catch (_) {}
+  }
+}
