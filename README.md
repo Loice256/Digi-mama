@@ -1,53 +1,83 @@
-# DigiMama — Native Flutter Offline-First Maternal Health Platform
+<div align="center">
+  <img src="assets/images/Mother-and-Baby-Embrace-Logo.png" alt="DigiMama Mother and Baby Embrace Logo" width="180" />
 
-DigiMama is a native Flutter (Dart) maternal health, pregnancy care, baby growth tracking, and early childhood empowerment platform built for Uganda and East Africa, powered by **Asha** — an empathetic, context-aware maternal health companion.
+  <h1>DigiMama</h1>
 
-> *"We don't just remind mothers. We help them reach care."*
+  <p><strong>Offline-First Maternal Health, Pregnancy Care &amp; Motherhood Companion for Uganda and East Africa</strong></p>
 
-## Highlights
+  <p>
+    <em>"We don't just remind mothers. We help them reach care."</em>
+  </p>
 
-- **100% Native Flutter UI** — Migrated faithfully from the Figma Make React design (`../code`) with zero WebView wrappers, preserving the airy canvas (`#F3F4F6`), mint-green rounded bottom sheet (`#6ED3AC → #63C89F`), 3D translucent baby-in-womb centerpiece with tilted frosted-glass stat cards, coral/butter-yellow bento grid, floating pill navigation, and Asha 3D mascot (`assets/images/mimi.png`).
-- **Offline-First SQLite Storage (`sqflite`)** — Onboarding, maternal profile, pregnancy calculator, CareLoop appointments, baby growth records, meal/hydration logs, Asha conversation history, guided learning progress, and an honest offline sync queue all persist locally without internet.
-- **Premium Resumable Onboarding** — Welcome, Language Selection (English, Luganda, Swahili), Maternal Stage Selection, Personalization with live due-date/week calculation, Voice & Accessibility setup, and Completion.
-- **Asha Contextual Companion** — Present across screens via contextual check-in banners and the dedicated "Meet Asha" screen, with safety-first urgent symptom routing (bleeding, severe headache, blurred vision, fever, fits, reduced movement) that never diagnoses and prioritizes immediate facility care.
-- **Duolingo-Inspired Guided Maternal Learning** — Bite-sized offline sessions with Asha intros, audio read-aloud, interactive quizzes, and positive reinforcement (no guilt or streak-loss penalties).
-- **Multilingual Localization** — Live English, Luganda (`Oluganda`), and Swahili (`Kiswahili`) UI switching.
-- **Modular Offline Voice Architecture** — Abstract `VoiceEngineAdapter` with device TTS/STT, transparent `VoiceLanguagePack` catalog (source, license, size, runtime, limitations), and honest text fallback for Luganda/offline devices.
-- **WCAG 2.2 AA-Oriented Accessibility** — Semantic labels, live regions, ≥48dp touch targets, reduced-motion awareness, high-contrast option, and large text scaling support.
+  <p>
+    <img src="https://img.shields.io/badge/Flutter-3.32%2B-087E8B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.32+" />
+    <img src="https://img.shields.io/badge/Dart-3.8%2B-123047?style=flat-square&logo=dart&logoColor=white" alt="Dart 3.8+" />
+    <img src="https://img.shields.io/badge/Architecture-Offline--First-6ED3AC?style=flat-square" alt="Offline-First" />
+    <img src="https://img.shields.io/badge/Languages-EN%20%7C%20Luganda%20%7C%20Swahili-FFE6A7?style=flat-square" alt="English, Luganda, Swahili" />
+    <img src="https://img.shields.io/badge/Accessibility-WCAG%202.2%20AA-087E8B?style=flat-square" alt="WCAG 2.2 AA" />
+  </p>
+</div>
 
 ---
 
-## Architecture
+## Overview
+
+**DigiMama** is a native Flutter mobile application designed to support pregnant women, postpartum mothers, and caregivers in Uganda and East Africa — especially in low-connectivity communities.
+
+At the heart of the platform is **Asha**, an expressive, interactive digital maternal companion who welcomes mothers, guides them through weekly milestones, turns overwhelming thoughts into one calm next step, remembers their preferences transparently, and safely routes urgent warning signs straight to qualified healthcare professionals.
+
+---
+
+## Key Features
+
+| Module | What It Delivers |
+| :--- | :--- |
+| **Asha Living World & Companion** | Full-screen animated green meadow world with **15 custom 3D Asha poses**, autonomous waving/jumping/asking animations, voice & text chat, **Live Video Chat** mode, and strict safety-first urgent care routing. |
+| **Conversational Onboarding** | Warm, one-question-at-a-time onboarding with Asha, live language switching, stage personalization, a **Maternal Reading & 98% Match** reveal, and a gentle check-in notification preview. |
+| **Tell Asha Everything (Mind Dump)** | Offline triage that turns maternal overwhelm into **one calm "Do Now" step** plus **"What can wait"**, paired with a **Sitting With Asha** guided focus timer and celebration. |
+| **Asha's Editable Notebook** | Transparent, SQLite-backed memory notebook (*"What I remember about you"*) where mothers can view, add, edit, or delete saved notes anytime. |
+| **CareLoop Maternal Journey** | Gamified antenatal and postnatal milestone tracker with appointment scheduling, midwife question checklists, and local reminders. |
+| **Baby Growth Tracker** | Interactive `fl_chart` weight trend visualization, growth history logging, baby age calculation, and developmental milestone guidance. |
+| **Guided Maternal Learning** | Bite-sized, guilt-free offline learning sessions with Asha introductions, audio read-aloud, and interactive quizzes (no streak-loss penalties). |
+| **Nutrition & MamaGrow** | Ugandan and East African nutrition guidance (*dodo, nakati, beans, mukene, groundnuts*), daily hydration counter, meal logging, and women's financial/livelihood empowerment tools. |
+| **Care Navigation Directory** | Offline-accessible directory of verified doctors, midwives, clinics, hospitals, and Community Health Workers with private practical support requests. |
+| **Multilingual & Offline-First** | Live **English**, **Luganda (`Oluganda`)**, and **Swahili (`Kiswahili`)** UI switching, Poppins typography, floating rounded pill navigation, and local SQLite persistence. |
+
+---
+
+## Project Architecture
 
 ```text
 lib/
-  main.dart
-  app.dart
-  core/
-    theme/            # DigiMamaColors, DigiMamaTypography (Plus Jakarta Sans), DigiMamaTheme
-    design_system/    # Custom vector icons, FrostedStatCard, FloatingBottomNav, SheetModal, UrgentBanner
-    database/         # DigiMamaDatabase (sqflite offline SQLite + in-memory test fallback)
-    localization/     # AppLanguage & AppStrings (English, Luganda, Swahili)
-    notifications/    # LocalReminderService (flutter_local_notifications + timezone)
-    offline/          # OfflineSyncService & SyncBackendClient boundary
-    security/         # SecureVaultService (flutter_secure_storage)
-    voice/            # VoiceEngineAdapter, LocalVoiceEngine, VoiceLanguagePack catalog
-  features/
-    onboarding/       # 6-step resumable onboarding flow
-    dashboard/        # HomeScreen (Phone 1 exact layout + live pregnancy metrics)
-    asha/             # AshaScreen (Phone 2 exact layout) + AshaCompanionEngine + AshaContextBanner
-    insights/         # InsightsScreen (Phone 3 exact layout) + article sheets
-    maternal_journey/ # CareJourneyScreen (CareLoop milestones, add appointment, midwife questions)
-    baby_growth/      # BabyGrowthScreen (fl_chart weight trend + measurement history)
-    nutrition/        # NutritionScreen (hydration counter, meal logs, Ugandan food ideas)
-    learning/         # LearningScreen (Duolingo-inspired offline maternal learning map & quiz player)
-    care_navigation/  # CareScreen (offline verified provider directory, search/filters, call & request)
-    profile/          # ProfileSupportScreen (language, voice packs, private support, privacy export/delete)
-    settings/         # VoicePacksScreen (transparent offline language & voice pack manager)
-  shared/
-    models/           # UserProfile, PregnancyCalculator, BabyAgeCalculator, records
-    data/             # Offline articles, provider directory, nutrition ideas, curriculum
-    providers/        # Riverpod state notifiers & providers
+├── main.dart
+├── app.dart
+├── core/
+│   ├── theme/            # DigiMamaColors, DigiMamaTypography (Poppins), DigiMamaTheme
+│   ├── design_system/    # Floating rounded bottom nav, FrostedStatCard, SheetModal, UrgentBanner
+│   ├── database/         # DigiMamaDatabase (sqflite v2 SQLite + in-memory test fallback)
+│   ├── localization/     # AppLanguage & AppStrings (English, Luganda, Swahili)
+│   ├── notifications/    # LocalReminderService (appointment & check-in reminder plans)
+│   ├── offline/          # OfflineSyncService & SyncBackendClient boundary
+│   ├── security/         # SecureVaultService (local secret storage boundary)
+│   └── voice/            # VoiceEngineAdapter, LocalVoiceEngine, VoiceLanguagePack catalog
+├── features/
+│   ├── splash/           # Unified Mother-and-Baby Embrace splash screen
+│   ├── onboarding/       # Conversational onboarding, Maternal Reading & notification preview
+│   ├── dashboard/        # HomeScreen (pregnancy progress, Today's Care, Ask Asha, Mind Dump)
+│   ├── asha/             # Living World AshaScreen, AshaMindDumpScreen, AshaNotebookScreen, AshaController
+│   ├── maternal_journey/ # CareJourneyScreen (CareLoop milestones & midwife prep)
+│   ├── baby_growth/      # BabyGrowthScreen (fl_chart growth curve & logs)
+│   ├── nutrition/        # NutritionScreen (hydration counter, meal logs, local food tips)
+│   ├── learning/         # LearningScreen (guided offline maternal lessons & quizzes)
+│   ├── care_navigation/  # CareScreen (offline verified facility & midwife directory)
+│   ├── empowerment/      # EmpowermentScreen (MamaGrow livelihood & financial tools)
+│   ├── insights/         # InsightsScreen (offline maternal health library)
+│   ├── profile/          # ProfileSupportScreen (language, Asha Notebook, voice packs, privacy export/delete)
+│   └── settings/         # VoicePacksScreen (offline language & voice pack manager)
+└── shared/
+    ├── models/           # UserProfile, PregnancyCalculator, BabyAgeCalculator, AshaMemoryItem
+    ├── data/             # Offline articles, provider directory, nutrition ideas, learning curriculum
+    └── providers/        # Riverpod StateNotifier providers
 ```
 
 ---
@@ -55,33 +85,43 @@ lib/
 ## Getting Started
 
 ### Prerequisites
-- Flutter SDK `3.32+` (Dart `3.8+`)
-- Android Studio / Android SDK (for Android APK / App Bundle builds)
 
-### Install Dependencies
+- **Flutter SDK** `3.32+` (Dart `3.8+`)
+- **Java 21 (JDK 21)** (bundled with Android Studio JBR)
+- **Android SDK** (`compileSdk 36`, `minSdk 24`)
+
+### 1. Clone & Install Dependencies
+
 ```bash
-cd digimama_app
+git clone https://github.com/MfrankUg/Digi-mama.git
+cd Digi-mama
 flutter pub get
 ```
-*(If working fully offline with a pre-populated pub cache: `flutter pub get --offline`)*
 
-### Run the App
+> Working offline with a populated pub cache? Run `flutter pub get --offline`.
+
+### 2. Run the App
+
 ```bash
 flutter run
 ```
 
-### Run Static Analysis & Tests
+### 3. Static Analysis & Automated Tests
+
 ```bash
 flutter analyze
 flutter test
 ```
 
-### Build Android APK & App Bundle
+The test suite covers gestational/due-date calculations, baby age metrics, English/Luganda/Swahili localization, urgent warning-sign safety routing, Mind Dump triage, Asha's Notebook SQLite CRUD persistence, onboarding, 5-tab navigation, and `1.5x` accessibility text scaling.
+
+### 4. Build Android APK & App Bundle
+
 ```bash
 # Debug APK
 flutter build apk --debug
 
-# Release APK (split per ABI for smaller 25–40 MB download size)
+# Release APKs (split per ABI for compact 25-40 MB installs)
 flutter build apk --release --split-per-abi
 
 # Google Play Android App Bundle (AAB)
@@ -90,31 +130,38 @@ flutter build appbundle --release
 
 ---
 
-## Configuring & Upgrading Offline Voice Models
+## Offline Voice & Optional Backend Integration
 
-DigiMama isolates speech recognition and synthesis behind `VoiceEngineAdapter` (`lib/core/voice/voice_engine.dart`).
+### Upgrading Offline Voice Models
 
-1. **Current Implementation**: Uses on-device `speech_to_text` and `flutter_tts` for English and Swahili where platform voices exist, with explicit text fallback when Luganda TTS or microphone recognition is unavailable.
-2. **Adding Sherpa-ONNX / Sunbird AI Models**:
-   - Implement `VoiceEngineAdapter` (e.g., `SherpaOnnxVoiceEngine`) backed by `sherpa_onnx` FFI bindings.
-   - Host verified, checksum-signed ONNX int8 model archives (e.g., Sunbird AI Luganda STT, Piper/VITS Swahili & English TTS, and studio-recorded Luganda maternal guidance Opus clips) over HTTPS.
-   - Update `VoicePacksNotifier` (`lib/shared/providers/app_providers.dart`) to download, verify SHA-256 checksums, and extract packs into `getApplicationSupportDirectory()/voice_packs/`.
+Speech recognition and synthesis are isolated behind `VoiceEngineAdapter` (`lib/core/voice/voice_engine.dart`):
 
----
+1. **Current implementation**: Uses on-device `speech_to_text` and `flutter_tts` for English and Swahili with an explicit, honest text fallback whenever offline speech or Luganda synthesis is unavailable.
+2. **Plug-in path for Sherpa-ONNX / Sunbird AI**: Implement `VoiceEngineAdapter` backed by `sherpa_onnx` FFI bindings and host SHA-256 verified ONNX int8 model packs (e.g., Sunbird AI Luganda STT + studio-recorded Luganda maternal audio clips) downloaded via `VoicePacksNotifier`.
 
-## Configuring an Optional Backend
+### Connecting a Future Cloud Sync Backend
 
-The app works 100% offline out of the box. To enable cloud sync:
-1. Implement `SyncBackendClient` (`lib/core/offline/sync_service.dart`) using HTTPS with authenticated tokens stored in `SecureVaultService`.
-2. Override `syncServiceProvider` in `lib/shared/providers/app_providers.dart` with your configured `SyncBackendClient`.
-3. `OfflineSyncService` will automatically flush queued mutations with retry tracking and only mark records `synced` upon HTTP confirmation.
+DigiMama works **100% offline** out of the box and never fabricates sync confirmation. To enable optional cloud sync:
+
+1. Implement `SyncBackendClient` in `lib/core/offline/sync_service.dart` over HTTPS.
+2. Override `syncServiceProvider` in `lib/shared/providers/app_providers.dart`.
+3. `OfflineSyncService` will flush queued local mutations with retry tracking and mark items `synced` only after confirmed server responses.
 
 ---
 
-## Remaining Integrations Requiring External Services / Validation
+## Production Readiness Checklist
 
-Before clinical production deployment in Uganda, the following external work is required:
-1. **Clinical & Medical Content Review**: Formal sign-off on all English, Luganda, and Swahili educational cards, danger-sign phrasing, and weekly guidance by Uganda Ministry of Health / registered obstetricians and midwives.
-2. **Verified Provider & Facility API**: Live clinic directory, real-time midwife availability, and confirmed referral/transport dispatch backend.
-3. **Custom Luganda Voice Pack**: Studio-recorded Luganda maternal audio clips for critical guidance + benchmarked Sunbird AI / Whisper-small Luganda ONNX STT model evaluation on low-RAM Android devices.
-4. **End-to-End Security & Field Usability Testing**: Independent security audit, Android TalkBack field testing with mothers in rural/peri-urban Uganda, and profiling on entry-level Android Go hardware.
+Before clinical deployment in Uganda, the following external validations are required:
+
+- [ ] **Clinical Content Sign-Off**: Formal review of all English, Luganda, and Swahili maternal health guidance and warning-sign copy by Uganda Ministry of Health / registered obstetricians and midwives.
+- [ ] **Live Provider & Referral API**: Integration with a verified health facility directory and confirmed transport/referral dispatch backend.
+- [ ] **Verified Luganda Voice Pack**: Studio-recorded Luganda maternal guidance clips and on-device benchmarking of Luganda STT models on entry-level Android Go phones.
+- [ ] **Field Accessibility & Security Audit**: Independent security review and Android TalkBack usability testing with mothers in rural and peri-urban Uganda.
+
+---
+
+## Maternal Health Safety & Privacy
+
+- **Asha never diagnoses medical conditions** and never replaces a doctor, midwife, or clinical exam.
+- Potentially urgent symptoms (bleeding, severe headache, blurred vision, high fever, convulsions, reduced fetal movement) immediately trigger prominent guidance to seek in-person facility care.
+- All maternal health records stay **privately on-device** with built-in JSON data export and one-tap local record deletion in **Profile**.
