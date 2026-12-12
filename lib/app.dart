@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/design_system/digimama_widgets.dart';
+import 'core/design_system/floating_asha_sos.dart';
 import 'core/theme/digimama_theme.dart';
 import 'features/asha/asha_mind_dump_screen.dart';
 import 'features/asha/asha_notebook_screen.dart';
@@ -17,8 +18,54 @@ import 'features/nutrition/nutrition_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/profile/profile_support_screen.dart';
 import 'features/settings/voice_packs_screen.dart';
+import 'features/sos/sos_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'shared/providers/app_providers.dart';
+
+class _AppRouteObserver extends NavigatorObserver {
+  _AppRouteObserver(this.onChanged);
+
+  final VoidCallback onChanged;
+  final List<Route<dynamic>> _routes = [];
+
+  PageRoute<dynamic>? get topPageRoute =>
+      _routes.whereType<PageRoute<dynamic>>().lastOrNull;
+
+  bool get hasPopup => _routes.isNotEmpty && _routes.last is! PageRoute;
+
+  bool get canPop => _routes.whereType<PageRoute<dynamic>>().length > 1;
+
+  String? get currentPageName => topPageRoute?.settings.name;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.add(route);
+    onChanged();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.remove(route);
+    onChanged();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routes.remove(route);
+    onChanged();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final idx = oldRoute != null ? _routes.indexOf(oldRoute) : -1;
+    if (idx != -1 && newRoute != null) {
+      _routes[idx] = newRoute;
+    } else if (newRoute != null) {
+      _routes.add(newRoute);
+    }
+    onChanged();
+  }
+}
 
 class DigiMamaApp extends ConsumerStatefulWidget {
   const DigiMamaApp({
@@ -35,12 +82,52 @@ class DigiMamaApp extends ConsumerStatefulWidget {
 }
 
 class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _shellKey = GlobalKey<_DigiMamaShellState>();
+  late final _AppRouteObserver _routeObserver;
   late bool _showSplash;
 
   @override
   void initState() {
     super.initState();
     _showSplash = !widget.skipSplashForTesting;
+    _routeObserver = _AppRouteObserver(() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    });
+  }
+
+  void _openAshaFromOverlay() {
+    if (_routeObserver.currentPageName == '/asha') return;
+    final nav = _navigatorKey.currentState;
+    if (nav == null) return;
+    nav.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/asha'),
+        builder: (_) => AshaScreen(
+          onBack: () => nav.maybePop(),
+          onOpenCare: () {
+            nav.popUntil((r) => r.isFirst);
+            _shellKey.currentState?._selectTab(DigiMamaNavTab.care);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openSosFromOverlay() {
+    if (_routeObserver.currentPageName == '/sos') return;
+    final nav = _navigatorKey.currentState;
+    if (nav == null) return;
+    nav.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/sos'),
+        builder: (_) => SosScreen(
+          onBack: () => nav.maybePop(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -52,6 +139,8 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
     return MaterialApp(
       title: 'DigiMama',
       debugShowCheckedModeBanner: false,
+      navigatorKey: _navigatorKey,
+      navigatorObservers: [_routeObserver],
       theme: DigiMamaTheme.buildTheme(highContrast: profile.highContrast),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -62,6 +151,29 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
         Locale('en'),
         Locale('sw'),
       ],
+      builder: (context, child) {
+        final routeName = _routeObserver.currentPageName;
+        final hideAll = _showSplash ||
+            _routeObserver.hasPopup ||
+            routeName == '/sos';
+        final showSos = !hideAll;
+        final showAsha = !hideAll && routeName != '/asha';
+        final bottomOffset =
+            !_routeObserver.canPop && showShell ? 96.0 : 92.0;
+
+        return Stack(
+          children: [
+            if (child != null) child,
+            FloatingAshaSosCluster(
+              showAsha: showAsha,
+              showSos: showSos,
+              bottomOffset: bottomOffset,
+              onTapAsha: _openAshaFromOverlay,
+              onTapSos: _openSosFromOverlay,
+            ),
+          ],
+        );
+      },
       home: _showSplash
           ? SplashScreen(
               onComplete: () {
@@ -69,7 +181,7 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
               },
             )
           : showShell
-              ? const DigiMamaShell()
+              ? DigiMamaShell(key: _shellKey)
               : OnboardingScreen(onFinished: () {}),
     );
   }
@@ -89,9 +201,12 @@ class _DigiMamaShellState extends State<DigiMamaShell> {
     setState(() => _activeTab = tab);
   }
 
-  void _pushScreen(Widget screen) {
+  void _pushScreen(Widget screen, {String? routeName}) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      MaterialPageRoute<void>(
+        settings: routeName != null ? RouteSettings(name: routeName) : null,
+        builder: (_) => screen,
+      ),
     );
   }
 
@@ -104,6 +219,7 @@ class _DigiMamaShellState extends State<DigiMamaShell> {
           _selectTab(DigiMamaNavTab.care);
         },
       ),
+      routeName: '/asha',
     );
   }
 
