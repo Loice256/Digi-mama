@@ -1,5 +1,8 @@
 import 'package:digimama_app/app.dart';
 import 'package:digimama_app/core/database/digimama_database.dart';
+import 'package:digimama_app/core/notifications/antenatal_reminder_planner.dart';
+import 'package:digimama_app/core/notifications/local_reminder_service.dart';
+import 'package:digimama_app/shared/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +69,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    final ashaTap = find.bySemanticsLabel('Ask Asha');
+    final ashaTap = find.bySemanticsLabel('Open Asha companion');
     await tester.tap(ashaTap);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -75,10 +78,18 @@ void main() {
     expect(find.bySemanticsLabel('Live video chat with Asha'), findsOneWidget);
     expect(find.bySemanticsLabel('Explore topics'), findsOneWidget);
 
-    // Tapping + toggles Live Video Chat with Asha
+    // Video button opens the video-call sheet (care team + loved ones)
     await tester.tap(find.bySemanticsLabel('Live video chat with Asha'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('LIVE'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Video call'), findsOneWidget);
+    expect(find.text('YOUR CARE TEAM'), findsOneWidget);
+    expect(find.text('YOUR LOVED ONES'), findsOneWidget);
+    // Close the sheet
+    await tester.tapAt(const Offset(200, 40));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('YOUR CARE TEAM'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Explore topics'));
     await tester.pump();
@@ -107,7 +118,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-<<<<<<< HEAD
+    expect(find.text('DigiMama').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel('DigiMama logo').hitTestable(), findsOneWidget);
+
     await tester.tap(find.bySemanticsLabel('Connect').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Community'), findsOneWidget);
@@ -119,15 +132,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Maternal Savings Tracker'), findsOneWidget);
     expect(find.text('Apply for Medical Health Policy'), findsOneWidget);
-=======
-    expect(find.text('DigiMama').hitTestable(), findsOneWidget);
-    expect(find.bySemanticsLabel('DigiMama logo').hitTestable(), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Learn').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Learn at your own pace'), findsOneWidget);
-    expect(find.text('DigiMama').hitTestable(), findsNothing);
->>>>>>> 1172b6075080e939d0889f41bee3561d98828332
 
     await tester.tap(find.bySemanticsLabel('Care').first);
     await tester.pump(const Duration(milliseconds: 300));
@@ -176,5 +180,43 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Hello, Sarah'), findsOneWidget);
+  });
+
+  testWidgets('Antenatal reminder pops up as an in-app banner', (
+    WidgetTester tester,
+  ) async {
+    _setPhoneViewport(tester);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: DigiMamaApp(
+          skipOnboardingForTesting: true,
+          skipSplashForTesting: true,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DigiMamaShell)),
+    );
+    container
+        .read(manualReminderProvider.notifier)
+        .state = ScheduledReminderPlan(
+      id: 42,
+      title: 'Iron & folic acid',
+      body: 'Time for today\'s tablet.',
+      scheduledAt: DateTime.now(),
+      channelId: 'digimama_daily',
+      category: ReminderCategory.medication,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('ASHA REMINDER'), findsOneWidget);
+    expect(find.text('Iron & folic acid'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Iron & folic acid'), findsNothing);
   });
 }

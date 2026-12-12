@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/design_system/digimama_widgets.dart';
 import 'core/design_system/floating_asha_sos.dart';
+import 'core/notifications/reminder_pop_host.dart';
 import 'core/theme/digimama_theme.dart';
 import 'features/asha/asha_mind_dump_screen.dart';
 import 'features/asha/asha_notebook_screen.dart';
@@ -117,6 +118,11 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
     );
   }
 
+  void _openVisitsFromReminder() {
+    _navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    _shellKey.currentState?._selectTab(DigiMamaNavTab.journey);
+  }
+
   void _openSosFromOverlay() {
     if (_routeObserver.currentPageName == '/sos') return;
     final nav = _navigatorKey.currentState;
@@ -124,9 +130,7 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
     nav.push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/sos'),
-        builder: (_) => SosScreen(
-          onBack: () => nav.maybePop(),
-        ),
+        builder: (_) => SosScreen(onBack: () => nav.maybePop()),
       ),
     );
   }
@@ -148,19 +152,21 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en'),
-        Locale('sw'),
-      ],
+      supportedLocales: const [Locale('en'), Locale('sw')],
       builder: (context, child) {
         final routeName = _routeObserver.currentPageName;
-        final hideAll = _showSplash ||
+        final hideAll =
+            _showSplash ||
+            !showShell ||
             _routeObserver.hasPopup ||
             routeName == '/sos';
         final showSos = !hideAll;
         final showAsha = !hideAll && routeName != '/asha';
-        final bottomOffset =
-            !_routeObserver.canPop && showShell ? 96.0 : 92.0;
+        // Raised so SOS clears in-screen action buttons (e.g. Connect's "+",
+        // which sits ~94-150px from the bottom).
+        final bottomOffset = !_routeObserver.canPop && showShell
+            ? 166.0
+            : 162.0;
 
         return Stack(
           children: [
@@ -172,6 +178,10 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
               onTapAsha: _openAshaFromOverlay,
               onTapSos: _openSosFromOverlay,
             ),
+            ReminderPopHost(
+              active: !hideAll,
+              onOpenVisits: _openVisitsFromReminder,
+            ),
           ],
         );
       },
@@ -182,8 +192,8 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
               },
             )
           : showShell
-              ? DigiMamaShell(key: _shellKey)
-              : OnboardingScreen(onFinished: () {}),
+          ? DigiMamaShell(key: _shellKey)
+          : OnboardingScreen(onFinished: () {}),
     );
   }
 }
@@ -237,11 +247,7 @@ class _DigiMamaShellState extends State<DigiMamaShell> {
   }
 
   void _openAshaNotebook() {
-    _pushScreen(
-      AshaNotebookScreen(
-        onBack: () => Navigator.of(context).pop(),
-      ),
-    );
+    _pushScreen(AshaNotebookScreen(onBack: () => Navigator.of(context).pop()));
   }
 
   void _openBabyGrowth() {
@@ -263,27 +269,15 @@ class _DigiMamaShellState extends State<DigiMamaShell> {
   }
 
   void _openLearning() {
-    _pushScreen(
-      LearningScreen(
-        onBack: () => Navigator.of(context).pop(),
-      ),
-    );
+    _pushScreen(LearningScreen(onBack: () => Navigator.of(context).pop()));
   }
 
   void _openEmpowerment() {
-    _pushScreen(
-      EmpowermentScreen(
-        onBack: () => Navigator.of(context).pop(),
-      ),
-    );
+    _pushScreen(EmpowermentScreen(onBack: () => Navigator.of(context).pop()));
   }
 
   void _openVoicePacks() {
-    _pushScreen(
-      VoicePacksScreen(
-        onBack: () => Navigator.of(context).pop(),
-      ),
-    );
+    _pushScreen(VoicePacksScreen(onBack: () => Navigator.of(context).pop()));
   }
 
   void _openInsights() {

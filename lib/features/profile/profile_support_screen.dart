@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design_system/digimama_widgets.dart';
 import '../../core/localization/app_localizations.dart';
+import '../../core/notifications/antenatal_reminder_planner.dart';
+import '../../core/notifications/local_reminder_service.dart';
 import '../../core/theme/digimama_colors.dart';
 import '../../core/theme/digimama_theme.dart';
 import '../../core/theme/digimama_typography.dart';
@@ -59,15 +61,14 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
       return;
     }
     setState(() => _error = null);
-    await ref.read(syncServiceProvider).enqueueMutation(
-      entityType: 'support_request',
-      entityId: 'req-${DateTime.now().millisecondsSinceEpoch}',
-      action: 'create',
-      payload: {
-        'need': _selectedNeed,
-        'phone_saved_locally': true,
-      },
-    );
+    await ref
+        .read(syncServiceProvider)
+        .enqueueMutation(
+          entityType: 'support_request',
+          entityId: 'req-${DateTime.now().millisecondsSinceEpoch}',
+          action: 'create',
+          payload: {'need': _selectedNeed, 'phone_saved_locally': true},
+        );
     await ref.read(secureVaultProvider).writeSecret('support_phone', cleaned);
     if (mounted) setState(() => _submitted = true);
   }
@@ -87,7 +88,10 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
         children: [
           Text('PRIVACY & DATA EXPORT', style: DigiMamaTypography.overline()),
           const SizedBox(height: 4),
-          Text('Your local health records', style: DigiMamaTypography.cardTitle()),
+          Text(
+            'Your local health records',
+            style: DigiMamaTypography.cardTitle(),
+          ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
@@ -141,8 +145,9 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: DigiMamaColors.profileCardGradient,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.insightCard),
+                      borderRadius: BorderRadius.circular(
+                        DigiMamaRadii.insightCard,
+                      ),
                       boxShadow: DigiMamaShadows.softCard,
                     ),
                     child: Row(
@@ -194,14 +199,16 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                   // Asha's Notebook Card (Editable Memory Transparency)
                   InkWell(
                     onTap: widget.onOpenNotebook,
-                    borderRadius:
-                        BorderRadius.circular(DigiMamaRadii.bentoCard),
+                    borderRadius: BorderRadius.circular(
+                      DigiMamaRadii.bentoCard,
+                    ),
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius:
-                            BorderRadius.circular(DigiMamaRadii.bentoCard),
+                        borderRadius: BorderRadius.circular(
+                          DigiMamaRadii.bentoCard,
+                        ),
                         boxShadow: DigiMamaShadows.softCard,
                       ),
                       child: Row(
@@ -254,8 +261,9 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.bentoCard),
+                      borderRadius: BorderRadius.circular(
+                        DigiMamaRadii.bentoCard,
+                      ),
                       boxShadow: DigiMamaShadows.softCard,
                     ),
                     child: Column(
@@ -356,8 +364,9 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.bentoCard),
+                      borderRadius: BorderRadius.circular(
+                        DigiMamaRadii.bentoCard,
+                      ),
                       boxShadow: DigiMamaShadows.softCard,
                     ),
                     child: !_submitted
@@ -372,7 +381,9 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                                     child: Text(
                                       strings.requestPrivateHelp,
                                       style: DigiMamaTypography.subtitle()
-                                          .copyWith(fontWeight: FontWeight.w600),
+                                          .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -427,8 +438,9 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
                               const SizedBox(height: 10),
                               Text(
                                 'Saved privately for follow-up',
-                                style: DigiMamaTypography.subtitle()
-                                    .copyWith(fontWeight: FontWeight.w600),
+                                style: DigiMamaTypography.subtitle().copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -447,13 +459,19 @@ class _ProfileSupportScreenState extends ConsumerState<ProfileSupportScreen> {
 
                   const SizedBox(height: 14),
 
+                  // Antenatal reminders
+                  const _RemindersCard(),
+
+                  const SizedBox(height: 18),
+
                   // Offline Sync & Privacy Controls
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.bentoCard),
+                      borderRadius: BorderRadius.circular(
+                        DigiMamaRadii.bentoCard,
+                      ),
                       boxShadow: DigiMamaShadows.softCard,
                     ),
                     child: Column(
@@ -590,6 +608,120 @@ class _PastelSupportCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Toggle for antenatal reminders and a preview button.
+class _RemindersCard extends ConsumerWidget {
+  const _RemindersCard();
+
+  Future<void> _setEnabled(WidgetRef ref, bool enabled) async {
+    if (enabled) {
+      await ref.read(reminderServiceProvider).requestPermission();
+    }
+    final notifier = ref.read(userProfileProvider.notifier);
+    final profile = ref.read(userProfileProvider);
+    await notifier.updateProfile(
+      profile.copyWith(voiceRemindersEnabled: enabled),
+    );
+  }
+
+  void _preview(WidgetRef ref) {
+    final upcoming = ref.read(antenatalRemindersProvider);
+    final now = DateTime.now();
+    final sample = upcoming
+        .where((p) => p.scheduledAt.isAfter(now))
+        .firstOrNull;
+    ref.read(manualReminderProvider.notifier).state = ScheduledReminderPlan(
+      id: AntenatalReminderPlanner.stableId('preview-${now.toIso8601String()}'),
+      title: sample?.title ?? 'Iron & folic acid',
+      body:
+          sample?.body ??
+          'Time for today\'s iron-folic acid tablet. Take it with water or '
+              'juice, not tea.',
+      scheduledAt: now,
+      channelId: sample?.channelId ?? 'digimama_daily',
+      category: sample?.category ?? ReminderCategory.medication,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(remindersEnabledProvider);
+    final upcoming = ref.watch(antenatalRemindersProvider);
+    final now = DateTime.now();
+    final next = upcoming.where((p) => p.scheduledAt.isAfter(now)).firstOrNull;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(DigiMamaRadii.bentoCard),
+        boxShadow: DigiMamaShadows.softCard,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('REMINDERS', style: DigiMamaTypography.overline()),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Antenatal reminders',
+                      style: DigiMamaTypography.bodyMedium(
+                        color: DigiMamaColors.textHeading,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Iron tablets, water, baby movements, visits and tips '
+                      'for your pregnancy week.',
+                      style: DigiMamaTypography.caption(),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: enabled,
+                onChanged: (v) => _setEnabled(ref, v),
+                activeThumbColor: Colors.white,
+                activeTrackColor: DigiMamaColors.primaryTeal,
+              ),
+            ],
+          ),
+          if (enabled) ...[
+            const SizedBox(height: 10),
+            if (next != null)
+              Text(
+                'Next: ${next.title} · '
+                '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(next.scheduledAt))}',
+                style: DigiMamaTypography.caption(
+                  color: DigiMamaColors.textBody,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _preview(ref),
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Preview a reminder'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  shape: const StadiumBorder(),
+                  foregroundColor: DigiMamaColors.primaryTeal,
+                  side: const BorderSide(color: DigiMamaColors.primaryTeal),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

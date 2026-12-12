@@ -11,6 +11,7 @@ import '../../shared/providers/app_providers.dart';
 import 'asha_controller.dart';
 import 'asha_engine.dart';
 import 'asha_mascot.dart';
+import 'asha_video_call_sheet.dart';
 
 /// Full-bleed Living World "Meet Asha" companion screen featuring a lush
 /// painted green meadow environment, lively waving/jumping/asking Asha,
@@ -43,8 +44,6 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
   String? _speakingMessageId;
   String? _statusNote;
   bool _showChatBar = false;
-  bool _videoChatActive = false;
-  bool _frontCamera = true;
   bool _showCaption = true;
 
   @override
@@ -201,7 +200,7 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
       _voiceState = VoiceInteractionState.speaking;
     });
     await engine.speak(text, language);
-    if (mounted) {
+    if (mounted && _speakingMessageId == messageId) {
       _ashaController.isSpeaking = false;
       setState(() {
         _speakingMessageId = null;
@@ -210,13 +209,11 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
     }
   }
 
+  /// Red button: Stop Asha speaking / stop listening, otherwise close the
+  /// chat bar.
   Future<void> _handleRedAction() async {
-    if (_videoChatActive) {
-      setState(() {
-        _videoChatActive = false;
-        _statusNote = null;
-      });
-      _ashaController.waveHello();
+    if (_speakingMessageId != null) {
+      await _stopSpeaking();
       return;
     }
     if (_voiceState == VoiceInteractionState.listening) {
@@ -228,15 +225,6 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
       });
       return;
     }
-    if (_speakingMessageId != null) {
-      await _voiceEngine.stopSpeaking();
-      _ashaController.isSpeaking = false;
-      setState(() {
-        _speakingMessageId = null;
-        _voiceState = VoiceInteractionState.idle;
-      });
-      return;
-    }
     if (_showChatBar) {
       setState(() => _showChatBar = false);
       return;
@@ -244,18 +232,20 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
     _ashaController.waveHello();
   }
 
-  void _toggleLiveVideoChat() {
+  Future<void> _stopSpeaking() async {
+    await _voiceEngine.stopSpeaking();
+    _ashaController.isSpeaking = false;
+    if (!mounted) return;
     setState(() {
-      _videoChatActive = !_videoChatActive;
-      if (_videoChatActive) {
-        _statusNote = 'Live video chat with Asha is on. Private on your phone.';
-        _ashaController.isListening = true;
-      } else {
-        _statusNote = null;
-        _ashaController.isListening = false;
-        _ashaController.waveHello();
-      }
+      _speakingMessageId = null;
+      _voiceState = VoiceInteractionState.idle;
     });
+  }
+
+  Future<void> _openVideoCallSheet() async {
+    if (_speakingMessageId != null) await _stopSpeaking();
+    if (!mounted) return;
+    await showAshaVideoCallSheet(context);
   }
 
   void _openPromptsSheet() {
@@ -419,6 +409,7 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
     final lastAshaMsg =
         messages.where((m) => m.sender == 'asha').lastOrNull;
     final isListening = _voiceState == VoiceInteractionState.listening;
+    final isSpeaking = _speakingMessageId != null;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     final liveSpeechText = _statusNote ??
@@ -524,112 +515,6 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
                     ],
                   ),
                 ),
-
-                // Live Video Chat Picture-in-Picture Camera Preview (when + is active)
-                if (_videoChatActive)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        width: 118,
-                        height: 152,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF1A252C),
-                              Color(0xFF283A44),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            width: 2,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x38000000),
-                              blurRadius: 18,
-                              offset: Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    _frontCamera
-                                        ? Icons.videocam_rounded
-                                        : Icons.photo_camera_back_rounded,
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    size: 32,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    _frontCamera ? 'Front Cam' : 'Back Cam',
-                                    style: DigiMamaTypography.caption(
-                                      color: Colors.white.withValues(alpha: 0.85),
-                                    ).copyWith(fontSize: 10.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEF5350),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: const Text(
-                                  'LIVE',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 6,
-                              right: 6,
-                              child: InkWell(
-                                onTap: () => setState(
-                                  () => _frontCamera = !_frontCamera,
-                                ),
-                                customBorder: const CircleBorder(),
-                                child: Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.cameraswitch_rounded,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
 
                 // Subtle floating speech caption bubble above Asha
                 if (_showCaption)
@@ -781,26 +666,20 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
                         button: true,
                         label: 'Live video chat with Asha',
                         child: InkWell(
-                          onTap: _toggleLiveVideoChat,
+                          onTap: _openVideoCallSheet,
                           customBorder: const CircleBorder(),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: _videoChatActive
-                                  ? Colors.white
-                                  : Colors.white.withValues(alpha: 0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(
-                              _videoChatActive
-                                  ? Icons.videocam_rounded
-                                  : Icons.add_rounded,
-                              color: _videoChatActive
-                                  ? DigiMamaColors.primaryTeal
-                                  : Colors.white,
-                              size: _videoChatActive ? 26 : 32,
+                            child: const Icon(
+                              Icons.videocam_rounded,
+                              color: Colors.white,
+                              size: 26,
                             ),
                           ),
                         ),
@@ -843,7 +722,11 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
                           children: [
                             Semantics(
                               button: true,
-                              label: 'Stop or close',
+                              label: isSpeaking
+                                  ? 'Stop Asha speaking'
+                                  : isListening
+                                  ? 'Stop listening'
+                                  : 'Close',
                               child: InkWell(
                                 onTap: _handleRedAction,
                                 customBorder: const CircleBorder(),
@@ -854,10 +737,12 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
                                     color: Color(0xFFEF5350),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
-                                    Icons.close_rounded,
+                                  child: Icon(
+                                    isSpeaking || isListening
+                                        ? Icons.stop_rounded
+                                        : Icons.close_rounded,
                                     color: Colors.white,
-                                    size: 22,
+                                    size: isSpeaking || isListening ? 24 : 22,
                                   ),
                                 ),
                               ),

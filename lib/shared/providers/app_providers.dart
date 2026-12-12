@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/database/digimama_database.dart';
 import '../../core/localization/app_localizations.dart';
+import '../../core/notifications/antenatal_reminder_planner.dart';
 import '../../core/notifications/local_reminder_service.dart';
 import '../../core/offline/sync_service.dart';
 import '../../core/security/secure_vault_service.dart';
@@ -21,7 +22,7 @@ final secureVaultProvider = Provider<SecureVaultService>((ref) {
 });
 
 final reminderServiceProvider = Provider<LocalReminderService>((ref) {
-  return LocalReminderService();
+  return LocalReminderService.instance;
 });
 
 final syncServiceProvider = Provider<OfflineSyncService>((ref) {
@@ -62,7 +63,9 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
   }
 
   Future<void> completeOnboarding() async {
-    await updateProfile(state.copyWith(onboardingComplete: true, onboardingStep: 6));
+    await updateProfile(
+      state.copyWith(onboardingComplete: true, onboardingStep: 6),
+    );
   }
 
   Future<void> resetAllData() async {
@@ -73,11 +76,11 @@ class UserProfileNotifier extends StateNotifier<UserProfile> {
 
 final userProfileProvider =
     StateNotifierProvider<UserProfileNotifier, UserProfile>((ref) {
-  return UserProfileNotifier(
-    ref.watch(databaseProvider),
-    ref.watch(syncServiceProvider),
-  );
-});
+      return UserProfileNotifier(
+        ref.watch(databaseProvider),
+        ref.watch(syncServiceProvider),
+      );
+    });
 
 final appLanguageProvider = Provider<AppLanguage>((ref) {
   final profile = ref.watch(userProfileProvider);
@@ -101,7 +104,8 @@ final timeframeProvider = StateProvider<TimeframeOption>((ref) {
 
 // --- Appointments / CareLoop ---
 class AppointmentsNotifier extends StateNotifier<List<AppointmentRecord>> {
-  AppointmentsNotifier(this._db, this._sync, this._reminders) : super(const []) {
+  AppointmentsNotifier(this._db, this._sync, this._reminders)
+    : super(const []) {
     load();
   }
 
@@ -171,12 +175,12 @@ class AppointmentsNotifier extends StateNotifier<List<AppointmentRecord>> {
 
 final appointmentsProvider =
     StateNotifierProvider<AppointmentsNotifier, List<AppointmentRecord>>((ref) {
-  return AppointmentsNotifier(
-    ref.watch(databaseProvider),
-    ref.watch(syncServiceProvider),
-    ref.watch(reminderServiceProvider),
-  );
-});
+      return AppointmentsNotifier(
+        ref.watch(databaseProvider),
+        ref.watch(syncServiceProvider),
+        ref.watch(reminderServiceProvider),
+      );
+    });
 
 // --- Baby Growth Tracker ---
 class BabyGrowthNotifier extends StateNotifier<List<BabyGrowthRecord>> {
@@ -219,11 +223,11 @@ class BabyGrowthNotifier extends StateNotifier<List<BabyGrowthRecord>> {
 
 final babyGrowthProvider =
     StateNotifierProvider<BabyGrowthNotifier, List<BabyGrowthRecord>>((ref) {
-  return BabyGrowthNotifier(
-    ref.watch(databaseProvider),
-    ref.watch(syncServiceProvider),
-  );
-});
+      return BabyGrowthNotifier(
+        ref.watch(databaseProvider),
+        ref.watch(syncServiceProvider),
+      );
+    });
 
 // --- Nutrition & Hydration ---
 class NutritionNotifier extends StateNotifier<List<NutritionLogRecord>> {
@@ -257,8 +261,8 @@ class NutritionNotifier extends StateNotifier<List<NutritionLogRecord>> {
 
 final nutritionLogsProvider =
     StateNotifierProvider<NutritionNotifier, List<NutritionLogRecord>>((ref) {
-  return NutritionNotifier(ref.watch(databaseProvider));
-});
+      return NutritionNotifier(ref.watch(databaseProvider));
+    });
 
 class HydrationNotifier extends StateNotifier<int> {
   HydrationNotifier(this._db) : super(3) {
@@ -286,8 +290,9 @@ class HydrationNotifier extends StateNotifier<int> {
   }
 }
 
-final hydrationCupsProvider =
-    StateNotifierProvider<HydrationNotifier, int>((ref) {
+final hydrationCupsProvider = StateNotifierProvider<HydrationNotifier, int>((
+  ref,
+) {
   return HydrationNotifier(ref.watch(databaseProvider));
 });
 
@@ -354,8 +359,8 @@ class AshaChatNotifier extends StateNotifier<List<AshaMessageRecord>> {
 
 final ashaChatProvider =
     StateNotifierProvider<AshaChatNotifier, List<AshaMessageRecord>>((ref) {
-  return AshaChatNotifier(ref.watch(databaseProvider), ref);
-});
+      return AshaChatNotifier(ref.watch(databaseProvider), ref);
+    });
 
 // --- Asha's Editable Memory Notebook (Tolan-rebuilt pattern) ---
 class AshaMemoriesNotifier extends StateNotifier<List<AshaMemoryItem>> {
@@ -386,7 +391,11 @@ class AshaMemoriesNotifier extends StateNotifier<List<AshaMemoryItem>> {
     await load();
   }
 
-  Future<void> updateMemory(AshaMemoryItem item, {String? category, String? content}) async {
+  Future<void> updateMemory(
+    AshaMemoryItem item, {
+    String? category,
+    String? content,
+  }) async {
     final updated = item.copyWith(
       category: category ?? item.category,
       content: content?.trim() ?? item.content,
@@ -404,8 +413,8 @@ class AshaMemoriesNotifier extends StateNotifier<List<AshaMemoryItem>> {
 
 final ashaMemoriesProvider =
     StateNotifierProvider<AshaMemoriesNotifier, List<AshaMemoryItem>>((ref) {
-  return AshaMemoriesNotifier(ref.watch(databaseProvider));
-});
+      return AshaMemoriesNotifier(ref.watch(databaseProvider));
+    });
 
 // --- Learning Progress ---
 class LearningProgressNotifier extends StateNotifier<Set<String>> {
@@ -428,8 +437,8 @@ class LearningProgressNotifier extends StateNotifier<Set<String>> {
 
 final learningProgressProvider =
     StateNotifierProvider<LearningProgressNotifier, Set<String>>((ref) {
-  return LearningProgressNotifier(ref.watch(databaseProvider));
-});
+      return LearningProgressNotifier(ref.watch(databaseProvider));
+    });
 
 // --- Voice Language Packs ---
 class VoicePacksNotifier extends StateNotifier<List<VoiceLanguagePack>> {
@@ -439,7 +448,10 @@ class VoicePacksNotifier extends StateNotifier<List<VoiceLanguagePack>> {
     state = [
       for (final p in state)
         if (p.id == packId)
-          p.copyWith(status: VoicePackStatus.downloading, downloadProgress: 0.35)
+          p.copyWith(
+            status: VoicePackStatus.downloading,
+            downloadProgress: 0.35,
+          )
         else
           p,
     ];
@@ -467,8 +479,8 @@ class VoicePacksNotifier extends StateNotifier<List<VoiceLanguagePack>> {
 
 final voicePacksProvider =
     StateNotifierProvider<VoicePacksNotifier, List<VoiceLanguagePack>>((ref) {
-  return VoicePacksNotifier();
-});
+      return VoicePacksNotifier();
+    });
 
 // --- SOS Loved-One Emergency Contacts ---
 class EmergencyContactsNotifier extends StateNotifier<List<EmergencyContact>> {
@@ -492,7 +504,9 @@ class EmergencyContactsNotifier extends StateNotifier<List<EmergencyContact>> {
     final contact = EmergencyContact(
       id: existingId ?? _uuid.v4(),
       name: name.trim(),
-      relationship: relationship.trim().isEmpty ? 'Loved one' : relationship.trim(),
+      relationship: relationship.trim().isEmpty
+          ? 'Loved one'
+          : relationship.trim(),
       phone: phone.trim(),
       createdAt: DateTime.now(),
     );
@@ -508,6 +522,48 @@ class EmergencyContactsNotifier extends StateNotifier<List<EmergencyContact>> {
 }
 
 final emergencyContactsProvider =
-    StateNotifierProvider<EmergencyContactsNotifier, List<EmergencyContact>>((ref) {
-  return EmergencyContactsNotifier(ref.watch(databaseProvider));
+    StateNotifierProvider<EmergencyContactsNotifier, List<EmergencyContact>>((
+      ref,
+    ) {
+      return EmergencyContactsNotifier(ref.watch(databaseProvider));
+    });
+
+// --- Antenatal reminders ---
+
+/// Ticks once a minute so reminder plans roll forward while the app is open.
+final reminderClockProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(minutes: 1), (_) => DateTime.now());
 });
+
+/// Whether the mother has allowed gentle check-ins / reminders.
+final remindersEnabledProvider = Provider<bool>((ref) {
+  return ref.watch(userProfileProvider).voiceRemindersEnabled;
+});
+
+/// Antenatal reminders for the next 7 days, from pregnancy week & visits.
+final antenatalRemindersProvider = Provider<List<ScheduledReminderPlan>>((ref) {
+  if (!ref.watch(remindersEnabledProvider)) return const [];
+  final profile = ref.watch(userProfileProvider);
+  final appointments = ref.watch(appointmentsProvider);
+  // Re-plan hourly; the minute ticker would otherwise rebuild constantly.
+  final tick = ref.watch(reminderClockProvider).valueOrNull ?? DateTime.now();
+  final now = DateTime(tick.year, tick.month, tick.day, tick.hour);
+  return AntenatalReminderPlanner.plan(
+    now: now,
+    isPregnant: profile.stage == MaternalStage.pregnant,
+    estimatedDueDate:
+        profile.estimatedDueDate ??
+        DateTime.now().add(const Duration(days: 168)),
+    visits: [
+      for (final a in appointments)
+        if (a.status != AppointmentStatus.completed && a.scheduledAt != null)
+          (title: a.title, facility: a.facility, at: a.scheduledAt!),
+    ],
+  );
+});
+
+/// Set to a plan to pop it immediately (e.g. "Preview a reminder").
+final manualReminderProvider = StateProvider<ScheduledReminderPlan?>(
+  (ref) => null,
+);

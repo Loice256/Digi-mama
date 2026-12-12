@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +9,6 @@ import '../../core/theme/digimama_typography.dart';
 import '../../shared/models/maternal_models.dart';
 import '../../shared/providers/app_providers.dart';
 import '../asha/asha_controller.dart';
-import '../asha/asha_mascot.dart';
 
 /// Iconic DigiMama Home Dashboard:
 /// - Top brand bar (HomeScreen only) with DigiMama logo, name & notification bell
@@ -49,33 +47,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late final AshaController _ashaController;
-  Timer? _bounceTimer;
-  int _poseStep = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _ashaController = AshaController(defaultMood: AshaMood.waveHello)
-      ..waveHello();
-    _bounceTimer = Timer.periodic(const Duration(milliseconds: 3000), (_) {
-      if (!mounted) return;
-      _poseStep = (_poseStep + 1) % 2;
-      if (_poseStep == 0) {
-        _ashaController.happyJump();
-      } else {
-        _ashaController.waveHello();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _bounceTimer?.cancel();
-    _ashaController.dispose();
-    super.dispose();
-  }
-
   void _showTimeframePicker() {
     final current = ref.read(timeframeProvider);
     final strings = ref.read(appStringsProvider);
@@ -108,8 +79,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     TimeframeOption.trimester => strings.timeframeTrimester,
                   },
                   style: DigiMamaTypography.bodyMedium().copyWith(
-                    fontWeight:
-                        current == opt ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: current == opt
+                        ? FontWeight.w700
+                        : FontWeight.w500,
                   ),
                 ),
                 trailing: current == opt
@@ -134,8 +106,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final strings = ref.read(appStringsProvider);
     final metrics = ref.read(pregnancyMetricsProvider);
     final appts = ref.read(appointmentsProvider);
-    final nextVisit =
-        appts.where((a) => a.status == AppointmentStatus.nextUp).firstOrNull;
+    final nextVisit = appts
+        .where((a) => a.status == AppointmentStatus.nextUp)
+        .firstOrNull;
 
     showDigiMamaSheet(
       context: context,
@@ -273,6 +246,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: DigiMamaColors.canvas,
+      // 3. Floating Black Rounded Pill Bottom Navigation Bar, pinned outside
+      // the scroll view so it stays visible on shorter phones.
+      bottomNavigationBar: ColoredBox(
+        color: DigiMamaColors.mintBottom,
+        child: DigiMamaFloatingBottomNav(
+          activeTab: DigiMamaNavTab.home,
+          onSelect: widget.onSelectTab,
+          labels: navLabels,
+        ),
+      ),
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
@@ -305,13 +288,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 Flexible(
                                   child: Text(
                                     strings.appName,
-                                    style: DigiMamaTypography.sectionTitle(
-                                      color: DigiMamaColors.deepTeal,
-                                    ).copyWith(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.4,
-                                    ),
+                                    style:
+                                        DigiMamaTypography.sectionTitle(
+                                          color: DigiMamaColors.deepTeal,
+                                        ).copyWith(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.4,
+                                        ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -365,12 +349,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             strings.greeting(
                                               profile.preferredName,
                                             ),
-                                            style: DigiMamaTypography.subtitle(
-                                              color: DigiMamaColors.textHeading,
-                                            ).copyWith(
-                                              fontSize: 16.5,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style:
+                                                DigiMamaTypography.subtitle(
+                                                  color: DigiMamaColors
+                                                      .textHeading,
+                                                ).copyWith(
+                                                  fontSize: 16.5,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -403,14 +389,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Expanded(
                                 child: Text(
                                   strings.babyGrowthOverview,
-                                  style: DigiMamaTypography.heroTitle(
-                                    color: DigiMamaColors.textHeading,
-                                  ).copyWith(
-                                    fontSize: 30,
-                                    height: 1.12,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.6,
-                                  ),
+                                  style:
+                                      DigiMamaTypography.heroTitle(
+                                        color: DigiMamaColors.textHeading,
+                                      ).copyWith(
+                                        fontSize: 30,
+                                        height: 1.12,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.6,
+                                      ),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -439,12 +426,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       children: [
                                         Text(
                                           timeframeLabel,
-                                          style: DigiMamaTypography.body(
-                                            color: DigiMamaColors.textHeading,
-                                          ).copyWith(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                                          style:
+                                              DigiMamaTypography.body(
+                                                color:
+                                                    DigiMamaColors.textHeading,
+                                              ).copyWith(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w500,
+                                              ),
                                         ),
                                         const SizedBox(width: 4),
                                         const Icon(
@@ -523,72 +512,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         '$remainingVal ${strings.remaining} $remainingUnit',
                                   ),
                                 ),
-                                // Bottom-right large bouncing Asha sitting right on top of the mint-green card with tap pill above her
-                                Positioned(
-                                  bottom: 0,
-                                  right: 0,
-                                  child: Semantics(
-                                    button: true,
-                                    label: strings.askAsha,
-                                    excludeSemantics: true,
-                                    child: GestureDetector(
-                                      onTap: widget.onOpenAsha,
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white,
-                                              borderRadius:
-                                                  BorderRadius.circular(99),
-                                              border: Border.all(
-                                                color: DigiMamaColors.mintTop
-                                                    .withValues(alpha: 0.6),
-                                              ),
-                                              boxShadow:
-                                                  DigiMamaShadows.softCard,
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(
-                                                  Icons.mic_rounded,
-                                                  size: 13,
-                                                  color: DigiMamaColors
-                                                      .primaryTeal,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  strings.askAsha,
-                                                  style: DigiMamaTypography
-                                                      .caption(
-                                                    color: DigiMamaColors
-                                                        .textHeading,
-                                                  ).copyWith(
-                                                    fontSize: 11.5,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          IgnorePointer(
-                                            child: AshaMascot(
-                                              controller: _ashaController,
-                                              size: 146,
-                                              interactive: false,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -615,8 +538,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 // AI Smart Pregnancy Insights Bar
                                 Semantics(
                                   button: true,
-                                  label: strings.aiSmartInsights
-                                      .replaceAll('\n', ' '),
+                                  label: strings.aiSmartInsights.replaceAll(
+                                    '\n',
+                                    ' ',
+                                  ),
                                   child: InkWell(
                                     onTap: widget.onOpenInsights,
                                     borderRadius: BorderRadius.circular(24),
@@ -626,12 +551,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           width: 50,
                                           height: 50,
                                           decoration: BoxDecoration(
-                                            color: Colors.white
-                                                .withValues(alpha: 0.16),
+                                            color: Colors.white.withValues(
+                                              alpha: 0.16,
+                                            ),
                                             shape: BoxShape.circle,
                                             border: Border.all(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.55),
+                                              color: Colors.white.withValues(
+                                                alpha: 0.55,
+                                              ),
                                               width: 1.2,
                                             ),
                                           ),
@@ -645,13 +572,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         Expanded(
                                           child: Text(
                                             strings.aiSmartInsights,
-                                            style: DigiMamaTypography.subtitle(
-                                              color: Colors.white,
-                                            ).copyWith(
-                                              fontSize: 16.5,
-                                              height: 1.25,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style:
+                                                DigiMamaTypography.subtitle(
+                                                  color: Colors.white,
+                                                ).copyWith(
+                                                  fontSize: 16.5,
+                                                  height: 1.25,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                           ),
                                         ),
                                         const SizedBox(width: 10),
@@ -686,11 +614,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         label: strings.mindDumpLabel,
                                         child: InkWell(
                                           onTap: widget.onOpenMindDump,
-                                          borderRadius:
-                                              BorderRadius.circular(26),
+                                          borderRadius: BorderRadius.circular(
+                                            26,
+                                          ),
                                           child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(26),
+                                            borderRadius: BorderRadius.circular(
+                                              26,
+                                            ),
                                             child: Container(
                                               constraints: const BoxConstraints(
                                                 minHeight: 156,
@@ -713,36 +643,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                       decoration: BoxDecoration(
                                                         gradient:
                                                             LinearGradient(
-                                                          begin:
-                                                              Alignment.topLeft,
-                                                          end: Alignment
-                                                              .bottomRight,
-                                                          colors: [
-                                                            DigiMamaColors
-                                                                .coralCard
-                                                                .withValues(
-                                                              alpha: 0.72,
+                                                              begin: Alignment
+                                                                  .topLeft,
+                                                              end: Alignment
+                                                                  .bottomRight,
+                                                              colors: [
+                                                                DigiMamaColors
+                                                                    .coralCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.72,
+                                                                    ),
+                                                                DigiMamaColors
+                                                                    .coralCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.34,
+                                                                    ),
+                                                                DigiMamaColors
+                                                                    .coralCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.76,
+                                                                    ),
+                                                              ],
                                                             ),
-                                                            DigiMamaColors
-                                                                .coralCard
-                                                                .withValues(
-                                                              alpha: 0.34,
-                                                            ),
-                                                            DigiMamaColors
-                                                                .coralCard
-                                                                .withValues(
-                                                              alpha: 0.76,
-                                                            ),
-                                                          ],
-                                                        ),
                                                       ),
                                                     ),
                                                   ),
                                                   Padding(
                                                     padding:
                                                         const EdgeInsets.all(
-                                                      16,
-                                                    ),
+                                                          16,
+                                                        ),
                                                     child: Column(
                                                       crossAxisAlignment:
                                                           CrossAxisAlignment
@@ -756,12 +689,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                           height: 44,
                                                           decoration:
                                                               const BoxDecoration(
-                                                            color:
-                                                                DigiMamaColors
+                                                                color: DigiMamaColors
                                                                     .coralBadge,
-                                                            shape:
-                                                                BoxShape.circle,
-                                                          ),
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                              ),
                                                           alignment:
                                                               Alignment.center,
                                                           child: const Icon(
@@ -776,17 +708,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                         Text(
                                                           strings.mindDumpLabel,
                                                           style:
-                                                              DigiMamaTypography
-                                                                  .bentoTitle(
-                                                            color:
-                                                                DigiMamaColors
+                                                              DigiMamaTypography.bentoTitle(
+                                                                color: DigiMamaColors
                                                                     .textHeading,
-                                                          ).copyWith(
-                                                            fontSize: 16,
-                                                            height: 1.25,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                          ),
+                                                              ).copyWith(
+                                                                fontSize: 16,
+                                                                height: 1.25,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
                                                           maxLines: 2,
                                                           overflow: TextOverflow
                                                               .ellipsis,
@@ -810,11 +741,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             .replaceAll('\n', ' '),
                                         child: InkWell(
                                           onTap: widget.onOpenBabyGrowth,
-                                          borderRadius:
-                                              BorderRadius.circular(26),
+                                          borderRadius: BorderRadius.circular(
+                                            26,
+                                          ),
                                           child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(26),
+                                            borderRadius: BorderRadius.circular(
+                                              26,
+                                            ),
                                             child: Container(
                                               constraints: const BoxConstraints(
                                                 minHeight: 156,
@@ -839,36 +772,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                       decoration: BoxDecoration(
                                                         gradient:
                                                             LinearGradient(
-                                                          begin:
-                                                              Alignment.topLeft,
-                                                          end: Alignment
-                                                              .bottomRight,
-                                                          colors: [
-                                                            DigiMamaColors
-                                                                .butterCard
-                                                                .withValues(
-                                                              alpha: 0.76,
+                                                              begin: Alignment
+                                                                  .topLeft,
+                                                              end: Alignment
+                                                                  .bottomRight,
+                                                              colors: [
+                                                                DigiMamaColors
+                                                                    .butterCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.76,
+                                                                    ),
+                                                                DigiMamaColors
+                                                                    .butterCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.42,
+                                                                    ),
+                                                                DigiMamaColors
+                                                                    .butterCard
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.84,
+                                                                    ),
+                                                              ],
                                                             ),
-                                                            DigiMamaColors
-                                                                .butterCard
-                                                                .withValues(
-                                                              alpha: 0.42,
-                                                            ),
-                                                            DigiMamaColors
-                                                                .butterCard
-                                                                .withValues(
-                                                              alpha: 0.84,
-                                                            ),
-                                                          ],
-                                                        ),
                                                       ),
                                                     ),
                                                   ),
                                                   Padding(
                                                     padding:
                                                         const EdgeInsets.all(
-                                                      16,
-                                                    ),
+                                                          16,
+                                                        ),
                                                     child: Column(
                                                       crossAxisAlignment:
                                                           CrossAxisAlignment
@@ -882,19 +818,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                           height: 44,
                                                           decoration:
                                                               const BoxDecoration(
-                                                            color: Color(
-                                                              0xFFB9A671,
-                                                            ),
-                                                            shape:
-                                                                BoxShape.circle,
-                                                          ),
+                                                                color: Color(
+                                                                  0xFFB9A671,
+                                                                ),
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                              ),
                                                           alignment:
                                                               Alignment.center,
                                                           child:
                                                               const BabySmileIcon(
-                                                            size: 22,
-                                                            color: Colors.white,
-                                                          ),
+                                                                size: 22,
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
                                                         ),
                                                         const SizedBox(
                                                           height: 28,
@@ -903,17 +840,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                           strings
                                                               .babyGrowthTracker,
                                                           style:
-                                                              DigiMamaTypography
-                                                                  .bentoTitle(
-                                                            color:
-                                                                DigiMamaColors
+                                                              DigiMamaTypography.bentoTitle(
+                                                                color: DigiMamaColors
                                                                     .textHeading,
-                                                          ).copyWith(
-                                                            fontSize: 16,
-                                                            height: 1.25,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                          ),
+                                                              ).copyWith(
+                                                                fontSize: 16,
+                                                                height: 1.25,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
                                                           maxLines: 2,
                                                           overflow: TextOverflow
                                                               .ellipsis,
@@ -934,12 +870,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
 
-                          // 3. Floating Black Rounded Pill Bottom Navigation Bar (unchanged!)
-                          DigiMamaFloatingBottomNav(
-                            activeTab: DigiMamaNavTab.home,
-                            onSelect: widget.onSelectTab,
-                            labels: navLabels,
-                          ),
+                          const SizedBox(height: 8),
                         ],
                       ),
                     ),
