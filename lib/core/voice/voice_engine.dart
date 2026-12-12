@@ -141,10 +141,13 @@ class VoiceLanguagePack {
 /// in without touching UI widgets.
 abstract class VoiceEngineAdapter {
   Future<bool> initialize();
+  /// [onDone] fires when the recogniser stops on its own (e.g. silence)
+  /// without a final result, so hands-free callers can listen again.
   Future<bool> startListening({
     required AppLanguage language,
     required void Function(String partialOrFinal, bool isFinal) onResult,
     required void Function(String error) onError,
+    void Function()? onDone,
   });
   Future<void> stopListening();
   Future<bool> speak(String text, AppLanguage language);
@@ -165,6 +168,9 @@ class LocalVoiceEngine implements VoiceEngineAdapter {
   /// Completes when the current utterance finishes or is stopped.
   Completer<void>? _speech;
 
+  /// Called once when the current listening session ends.
+  void Function()? _onDone;
+
   Future<void> _prepareTts() async {
     if (_ttsReady) return;
     _ttsReady = true;
@@ -182,7 +188,20 @@ class LocalVoiceEngine implements VoiceEngineAdapter {
     if (_initialized) return _sttAvailable;
     try {
       await _prepareTts();
-      _sttAvailable = await _stt.initialize();
+      _sttAvailable = await _stt.initialize(
+        onStatus: (status) {
+          if (status == 'done' || status == 'notListening') {
+            final done = _onDone;
+            _onDone = null;
+            done?.call();
+          }
+        },
+        onError: (error) {
+          final done = _onDone;
+          _onDone = null;
+          done?.call();
+        },
+      );
     } catch (_) {
       _sttAvailable = false;
     }
@@ -201,6 +220,7 @@ class LocalVoiceEngine implements VoiceEngineAdapter {
     required AppLanguage language,
     required void Function(String partialOrFinal, bool isFinal) onResult,
     required void Function(String error) onError,
+    void Function()? onDone,
   }) async {
     if (!_initialized) await initialize();
     if (!_sttAvailable) {
@@ -210,9 +230,16 @@ class LocalVoiceEngine implements VoiceEngineAdapter {
       return false;
     }
     try {
+      _onDone = onDone;
       await _stt.listen(
-        listenOptions: SpeechListenOptions(localeId: _localeFor(language)),
-        onResult: (res) => onResult(res.recognizedWords, res.finalResult),
+        listenOptions: SpeechListenOptions(
+          localeId: _localeFor(language),
+          pauseFor: const Duration(seconds: 3),
+        ),
+        onResult: (res) {
+          if (res.finalResult) _onDone = null;
+          onResult(res.recognizedWords, res.finalResult);
+        },
       );
       return true;
     } catch (e) {
@@ -223,6 +250,7 @@ class LocalVoiceEngine implements VoiceEngineAdapter {
 
   @override
   Future<void> stopListening() async {
+    _onDone = null;
     try {
       await _stt.stop();
     } catch (_) {}

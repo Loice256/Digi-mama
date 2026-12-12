@@ -11,7 +11,7 @@ import '../../shared/providers/app_providers.dart';
 import 'asha_controller.dart';
 import 'asha_engine.dart';
 import 'asha_mascot.dart';
-import 'asha_video_call_sheet.dart';
+import 'asha_live_call_screen.dart';
 
 /// Full-bleed Living World "Meet Asha" companion screen featuring a lush
 /// painted green meadow environment, lively waving/jumping/asking Asha,
@@ -242,10 +242,23 @@ class _AshaScreenState extends ConsumerState<AshaScreen>
     });
   }
 
+  /// Video button: start a live, hands-free video call with Asha.
   Future<void> _openVideoCallSheet() async {
     if (_speakingMessageId != null) await _stopSpeaking();
+    if (_voiceState == VoiceInteractionState.listening) {
+      await _voiceEngine.stopListening();
+      _ashaController.isListening = false;
+      if (mounted) setState(() => _voiceState = VoiceInteractionState.idle);
+    }
     if (!mounted) return;
-    await showAshaVideoCallSheet(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/asha-live'),
+        fullscreenDialog: true,
+        builder: (_) => const AshaLiveCallScreen(),
+      ),
+    );
+    if (mounted) _ashaController.waveHello();
   }
 
   void _openPromptsSheet() {

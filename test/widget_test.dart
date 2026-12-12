@@ -31,17 +31,12 @@ void main() {
   ) async {
     _setPhoneViewport(tester);
     await tester.pumpWidget(
-      const ProviderScope(
-        child: DigiMamaApp(skipSplashForTesting: true),
-      ),
+      const ProviderScope(child: DigiMamaApp(skipSplashForTesting: true)),
     );
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Hi there, I am Asha'), findsOneWidget);
-    expect(
-      find.textContaining('Welcome to DigiMama'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Welcome to DigiMama'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
@@ -78,18 +73,17 @@ void main() {
     expect(find.bySemanticsLabel('Live video chat with Asha'), findsOneWidget);
     expect(find.bySemanticsLabel('Explore topics'), findsOneWidget);
 
-    // Video button opens the video-call sheet (care team + loved ones)
+    // Video button starts a live call with Asha; End call returns.
     await tester.tap(find.bySemanticsLabel('Live video chat with Asha'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Video call'), findsOneWidget);
-    expect(find.text('YOUR CARE TEAM'), findsOneWidget);
-    expect(find.text('YOUR LOVED ONES'), findsOneWidget);
-    // Close the sheet
-    await tester.tapAt(const Offset(200, 40));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('YOUR CARE TEAM'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.bySemanticsLabel('End call'), findsOneWidget);
+    expect(find.textContaining('LIVE'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('End call'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.bySemanticsLabel('End call'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Explore topics'));
     await tester.pump();
@@ -104,83 +98,88 @@ void main() {
     expect(find.textContaining('dodo or nakati'), findsOneWidget);
   });
 
-  testWidgets('5-tab bottom navigation switches across Learn, Care, Journey, and Profile', (
-    WidgetTester tester,
-  ) async {
-    _setPhoneViewport(tester);
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: DigiMamaApp(
-          skipOnboardingForTesting: true,
-          skipSplashForTesting: true,
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('DigiMama').hitTestable(), findsOneWidget);
-    expect(find.bySemanticsLabel('DigiMama logo').hitTestable(), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Connect').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Community'), findsOneWidget);
-    expect(find.text('Insurance'), findsOneWidget);
-
-    // Switch to Insurance tab and verify Savings Tracker & Policy Application
-    await tester.tap(find.text('Insurance'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Maternal Savings Tracker'), findsOneWidget);
-    expect(find.text('Apply for Medical Health Policy'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Care').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Dr. Grace Nambasa'), findsOneWidget);
-    expect(find.text('DigiMama').hitTestable(), findsNothing);
-
-    await tester.tap(find.bySemanticsLabel('Journey').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('CARELOOP'), findsOneWidget);
-    expect(find.text('DigiMama').hitTestable(), findsNothing);
-
-    await tester.tap(find.bySemanticsLabel('Profile').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Request private help'), findsOneWidget);
-    expect(find.text('DigiMama').hitTestable(), findsNothing);
-
-    // Switch language to Luganda in Profile and verify live UI update across Profile & Home
-    await tester.tap(find.text('Oluganda'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Obuyambi bwa Maama'), findsOneWidget);
-    expect(find.text('OLULIMI'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Awaka').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Oli otya, Sarah'), findsOneWidget);
-    expect(find.text('Wummuza Obwongo'), findsOneWidget);
-  });
-
-  testWidgets('Home dashboard renders cleanly under 1.5x accessibility text scale', (
-    WidgetTester tester,
-  ) async {
-    _setPhoneViewport(tester);
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MediaQuery(
-          data: MediaQueryData(
-            size: Size(393, 844),
-            textScaler: TextScaler.linear(1.5),
-          ),
+  testWidgets(
+    '5-tab bottom navigation switches across Learn, Care, Journey, and Profile',
+    (WidgetTester tester) async {
+      _setPhoneViewport(tester);
+      await tester.pumpWidget(
+        const ProviderScope(
           child: DigiMamaApp(
             skipOnboardingForTesting: true,
             skipSplashForTesting: true,
           ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Hello, Sarah'), findsOneWidget);
-  });
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('DigiMama').hitTestable(), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('DigiMama logo').hitTestable(),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.bySemanticsLabel('Connect').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Community'), findsOneWidget);
+      expect(find.text('Insurance'), findsOneWidget);
+
+      // Switch to Insurance tab and verify Savings Tracker & Policy Application
+      await tester.tap(find.text('Insurance'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Maternal Savings Tracker'), findsOneWidget);
+      expect(find.text('Apply for Medical Health Policy'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Care').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Dr. Grace Nambasa'), findsOneWidget);
+      expect(find.text('DigiMama').hitTestable(), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Journey').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('CARELOOP'), findsOneWidget);
+      expect(find.text('DigiMama').hitTestable(), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Profile').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Request private help'), findsOneWidget);
+      expect(find.text('DigiMama').hitTestable(), findsNothing);
+
+      // Switch language to Luganda in Profile and verify live UI update across Profile & Home
+      await tester.tap(find.text('Oluganda'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Obuyambi bwa Maama'), findsOneWidget);
+      expect(find.text('OLULIMI'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Awaka').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Oli otya, Sarah'), findsOneWidget);
+      expect(find.text('Wummuza Obwongo'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Home dashboard renders cleanly under 1.5x accessibility text scale',
+    (WidgetTester tester) async {
+      _setPhoneViewport(tester);
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MediaQuery(
+            data: MediaQueryData(
+              size: Size(393, 844),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: DigiMamaApp(
+              skipOnboardingForTesting: true,
+              skipSplashForTesting: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Hello, Sarah'), findsOneWidget);
+    },
+  );
 
   testWidgets('Antenatal reminder pops up as an in-app banner', (
     WidgetTester tester,

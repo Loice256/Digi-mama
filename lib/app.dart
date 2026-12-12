@@ -159,9 +159,12 @@ class _DigiMamaAppState extends ConsumerState<DigiMamaApp> {
             _showSplash ||
             !showShell ||
             _routeObserver.hasPopup ||
-            routeName == '/sos';
+            routeName == '/sos' ||
+            // The live call has its own SOS button in its top bar.
+            routeName == '/asha-live';
         final showSos = !hideAll;
-        final showAsha = !hideAll && routeName != '/asha';
+        final showAsha =
+            !hideAll && routeName != '/asha' && routeName != '/asha-live';
         // Raised so SOS clears in-screen action buttons (e.g. Connect's "+",
         // which sits ~94-150px from the bottom).
         final bottomOffset = !_routeObserver.canPop && showShell

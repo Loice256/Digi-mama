@@ -5,6 +5,7 @@ import 'package:digimama_app/core/calling/call_launcher.dart';
 import 'package:digimama_app/core/database/digimama_database.dart';
 import 'package:digimama_app/core/localization/app_localizations.dart';
 import 'package:digimama_app/core/voice/voice_engine.dart';
+import 'package:digimama_app/features/asha/asha_live_call_screen.dart';
 import 'package:digimama_app/shared/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ class _FakeVoiceEngine implements VoiceEngineAdapter {
     required AppLanguage language,
     required void Function(String, bool) onResult,
     required void Function(String) onError,
+    void Function()? onDone,
   }) async => false;
 
   @override
@@ -124,5 +126,59 @@ void main() {
     expect(voice.stopCalls, greaterThanOrEqualTo(1));
     expect(find.bySemanticsLabel('Stop Asha speaking'), findsNothing);
     expect(find.byIcon(Icons.stop_rounded), findsNothing);
+  });
+
+  testWidgets('Live call: Asha greets, can be interrupted, answers topics', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final voice = _FakeVoiceEngine();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [voiceEngineProvider.overrideWithValue(voice)],
+        child: const MaterialApp(home: AshaLiveCallScreen(enableCamera: false)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Asha greets out loud as the call connects.
+    expect(voice.speakCalls, 1);
+    expect(find.textContaining("I'm here with you"), findsOneWidget);
+    expect(find.text('Camera off'), findsOneWidget);
+
+    // Tap Asha to interrupt; she stops and the call tries to listen.
+    await tester.tap(find.bySemanticsLabel('Interrupt Asha'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(voice.stopCalls, greaterThanOrEqualTo(1));
+    // The fake mic is unavailable, so topics are offered instead.
+    expect(find.textContaining("can't hear you"), findsOneWidget);
+
+    // A topic chip is a full turn: Asha answers out loud.
+    // In-call SOS stays available; the contact-call list is gone.
+    expect(find.bySemanticsLabel('SOS Emergency'), findsOneWidget);
+    expect(find.text('YOUR CARE TEAM'), findsNothing);
+    final topic = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(InkWell),
+    );
+    expect(topic, findsWidgets);
+    await tester.tap(topic.first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(voice.speakCalls, 2);
+    expect(find.text('YOU'), findsOneWidget);
+
+    // Mute and end the call cleanly.
+    await tester.tap(find.bySemanticsLabel('Mute'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Unmute'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('End call'));
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }
