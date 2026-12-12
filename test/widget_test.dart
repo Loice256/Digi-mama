@@ -105,9 +105,17 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.bySemanticsLabel('Learn').first);
+    await tester.tap(find.bySemanticsLabel('Connect').first);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Learn at your own pace'), findsOneWidget);
+    expect(find.text('Community'), findsOneWidget);
+    expect(find.text('Insurance'), findsOneWidget);
+
+    // Switch to Insurance tab and verify Savings Tracker & Policy Application
+    await tester.tap(find.text('Insurance'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Maternal Savings Tracker'), findsOneWidget);
+    expect(find.text('Apply for Medical Health Policy'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Care').first);
     await tester.pump(const Duration(milliseconds: 300));

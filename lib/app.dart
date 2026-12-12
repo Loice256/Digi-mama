@@ -8,6 +8,7 @@ import 'features/asha/asha_notebook_screen.dart';
 import 'features/asha/asha_screen.dart';
 import 'features/baby_growth/baby_growth_screen.dart';
 import 'features/care_navigation/care_screen.dart';
+import 'features/connect/connect_screen.dart';
 import 'features/dashboard/home_screen.dart';
 import 'features/empowerment/empowerment_screen.dart';
 import 'features/insights/insights_screen.dart';
@@ -201,7 +202,7 @@ class _DigiMamaShellState extends State<DigiMamaShell> {
           onOpenLearning: _openLearning,
           onOpenEmpowerment: _openEmpowerment,
         ),
-        LearningScreen(
+        ConnectScreen(
           onSelectTab: _selectTab,
         ),
         CareScreen(

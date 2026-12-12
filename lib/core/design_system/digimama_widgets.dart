@@ -230,7 +230,7 @@ class DigiMamaFloatingBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(DigiMamaNavTab, IconData, IconData)>[
       (DigiMamaNavTab.home, Icons.home_outlined, Icons.home_rounded),
-      (DigiMamaNavTab.learn, Icons.school_outlined, Icons.school_rounded),
+      (DigiMamaNavTab.learn, Icons.groups_outlined, Icons.groups_rounded),
       (
         DigiMamaNavTab.care,
         Icons.local_hospital_outlined,

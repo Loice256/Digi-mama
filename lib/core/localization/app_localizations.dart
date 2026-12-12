@@ -32,10 +32,24 @@ class AppStrings {
         AppLanguage.sw => 'Nyumbani',
       };
 
-  String get navLearn => switch (language) {
-        AppLanguage.en => 'Learn',
-        AppLanguage.lg => 'Yiga',
-        AppLanguage.sw => 'Jifunze',
+  String get navLearn => navConnect;
+
+  String get navConnect => switch (language) {
+        AppLanguage.en => 'Connect',
+        AppLanguage.lg => 'Kwegatta',
+        AppLanguage.sw => 'Ungana',
+      };
+
+  String get communityTab => switch (language) {
+        AppLanguage.en => 'Community',
+        AppLanguage.lg => 'Ekibiina',
+        AppLanguage.sw => 'Jamii',
+      };
+
+  String get insuranceTab => switch (language) {
+        AppLanguage.en => 'Insurance',
+        AppLanguage.lg => 'Yinsuwa',
+        AppLanguage.sw => 'Bima',
       };
 
   String get navJourney => switch (language) {
