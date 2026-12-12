@@ -13,7 +13,8 @@ import '../asha/asha_controller.dart';
 import '../asha/asha_mascot.dart';
 
 /// Iconic DigiMama Home Dashboard:
-/// - Airy off-white top canvas with avatar, greeting, Asha shortcut & notification bell
+/// - Top brand bar (HomeScreen only) with DigiMama logo, name & notification bell
+/// - Greeting row with profile avatar & "Hello, <name>"
 /// - "Baby growth Overview" + Month/Week/Trimester selector
 /// - Translucent 3D baby-in-womb centerpiece + two tilted frosted-glass stat cards
 /// - Mint-green rounded bottom panel with "AI Smart Pregnancy Insights" bar
@@ -288,7 +289,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Top Header: Avatar + Hello, Sarah + Asha shortcut + Bell
+                          // Brand Header (HomeScreen only): Centered DigiMama Logo + Name
+                          Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/images/Mother-and-Baby-Embrace-Logo.png',
+                                  width: 48,
+                                  height: 48,
+                                  fit: BoxFit.contain,
+                                  semanticLabel: '${strings.appName} logo',
+                                ),
+                                const SizedBox(width: 10),
+                                Flexible(
+                                  child: Text(
+                                    strings.appName,
+                                    style: DigiMamaTypography.sectionTitle(
+                                      color: DigiMamaColors.deepTeal,
+                                    ).copyWith(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.4,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          // Top Header: Avatar + Hello, <name> + Bell
                           Row(
                             children: [
                               Expanded(
@@ -360,7 +394,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
 
                           // Title ("Baby growth Overview") + "Month v" pill
                           Row(

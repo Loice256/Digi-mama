@@ -469,3 +469,45 @@ final voicePacksProvider =
     StateNotifierProvider<VoicePacksNotifier, List<VoiceLanguagePack>>((ref) {
   return VoicePacksNotifier();
 });
+
+// --- SOS Loved-One Emergency Contacts ---
+class EmergencyContactsNotifier extends StateNotifier<List<EmergencyContact>> {
+  EmergencyContactsNotifier(this._db) : super(const []) {
+    load();
+  }
+
+  final DigiMamaDatabase _db;
+
+  Future<void> load() async {
+    final items = await _db.getEmergencyContacts();
+    if (mounted) state = items;
+  }
+
+  Future<EmergencyContact> saveContact({
+    String? existingId,
+    required String name,
+    required String relationship,
+    required String phone,
+  }) async {
+    final contact = EmergencyContact(
+      id: existingId ?? _uuid.v4(),
+      name: name.trim(),
+      relationship: relationship.trim().isEmpty ? 'Loved one' : relationship.trim(),
+      phone: phone.trim(),
+      createdAt: DateTime.now(),
+    );
+    await _db.upsertEmergencyContact(contact);
+    await load();
+    return contact;
+  }
+
+  Future<void> deleteContact(String id) async {
+    await _db.deleteEmergencyContact(id);
+    await load();
+  }
+}
+
+final emergencyContactsProvider =
+    StateNotifierProvider<EmergencyContactsNotifier, List<EmergencyContact>>((ref) {
+  return EmergencyContactsNotifier(ref.watch(databaseProvider));
+});

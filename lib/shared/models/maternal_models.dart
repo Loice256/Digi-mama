@@ -595,3 +595,52 @@ class AshaMemoryItem {
             DateTime.now(),
       );
 }
+
+/// Locally saved emergency contact of a close loved one for one-tap SOS calling.
+class EmergencyContact {
+  const EmergencyContact({
+    required this.id,
+    required this.name,
+    required this.relationship,
+    required this.phone,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final String relationship;
+  final String phone;
+  final DateTime createdAt;
+
+  EmergencyContact copyWith({
+    String? name,
+    String? relationship,
+    String? phone,
+  }) {
+    return EmergencyContact(
+      id: id,
+      name: name ?? this.name,
+      relationship: relationship ?? this.relationship,
+      phone: phone ?? this.phone,
+      createdAt: createdAt,
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'name': name,
+        'relationship': relationship,
+        'phone': phone,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  factory EmergencyContact.fromMap(Map<String, Object?> map) =>
+      EmergencyContact(
+        id: map['id'] as String,
+        name: map['name'] as String,
+        relationship: (map['relationship'] as String?) ?? 'Loved one',
+        phone: map['phone'] as String,
+        createdAt: DateTime.tryParse((map['created_at'] as String?) ?? '') ??
+            DateTime.now(),
+      );
+}

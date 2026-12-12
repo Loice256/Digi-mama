@@ -21,6 +21,7 @@ class DigiMamaDatabase {
   final Map<String, int> _memHydration = {};
   final List<AshaMessageRecord> _memMessages = [];
   final List<AshaMemoryItem> _memMemories = [];
+  final List<EmergencyContact> _memEmergencyContacts = [];
   final Set<String> _memCompletedLessons = {};
   final List<OfflineSyncItem> _memSyncQueue = [];
 
@@ -36,7 +37,7 @@ class DigiMamaDatabase {
       final fullPath = p.join(dbPath, 'digimama_offline.db');
       _db = await openDatabase(
         fullPath,
-        version: 2,
+        version: 3,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -150,6 +151,16 @@ class DigiMamaDatabase {
         updated_at TEXT NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE emergency_contacts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        relationship TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -160,6 +171,17 @@ class DigiMamaDatabase {
           category TEXT NOT NULL,
           content TEXT NOT NULL,
           updated_at TEXT NOT NULL
+        )
+      ''');
+    }
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS emergency_contacts (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          relationship TEXT NOT NULL,
+          phone TEXT NOT NULL,
+          created_at TEXT NOT NULL
         )
       ''');
     }
@@ -542,6 +564,42 @@ class DigiMamaDatabase {
     );
   }
 
+  // --- Emergency Contacts ---
+  Future<List<EmergencyContact>> getEmergencyContacts() async {
+    if (_inMemoryFallback || _db == null) {
+      return List.unmodifiable(_memEmergencyContacts);
+    }
+    final rows =
+        await _db!.query('emergency_contacts', orderBy: 'created_at ASC');
+    return rows.map(EmergencyContact.fromMap).toList();
+  }
+
+  Future<void> upsertEmergencyContact(EmergencyContact contact) async {
+    if (_inMemoryFallback || _db == null) {
+      final idx =
+          _memEmergencyContacts.indexWhere((e) => e.id == contact.id);
+      if (idx == -1) {
+        _memEmergencyContacts.add(contact);
+      } else {
+        _memEmergencyContacts[idx] = contact;
+      }
+      return;
+    }
+    await _db!.insert(
+      'emergency_contacts',
+      contact.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteEmergencyContact(String id) async {
+    if (_inMemoryFallback || _db == null) {
+      _memEmergencyContacts.removeWhere((e) => e.id == id);
+      return;
+    }
+    await _db!.delete('emergency_contacts', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// Privacy export of all local maternal data as JSON.
   Future<String> exportAllLocalDataJson() async {
     final profile = await getProfile();
@@ -550,6 +608,7 @@ class DigiMamaDatabase {
     final nutrition = await getNutritionLogs();
     final lessons = await getCompletedLessonIds();
     final memories = await getAshaMemories();
+    final emergencyContacts = await getEmergencyContacts();
     return const JsonEncoder.withIndent('  ').convert({
       'exported_at': DateTime.now().toIso8601String(),
       'profile': profile.toMap(),
@@ -558,6 +617,7 @@ class DigiMamaDatabase {
       'nutrition_logs': nutrition.map((e) => e.toMap()).toList(),
       'completed_lessons': lessons.toList(),
       'asha_memories': memories.map((e) => e.toMap()).toList(),
+      'emergency_contacts': emergencyContacts.map((e) => e.toMap()).toList(),
     });
   }
 
@@ -575,12 +635,14 @@ class DigiMamaDatabase {
       _memMemories
         ..clear()
         ..addAll(_defaultMemories);
+      _memEmergencyContacts.clear();
       _memCompletedLessons.clear();
       _memSyncQueue.clear();
       return;
     }
     await _db!.delete('asha_messages');
     await _db!.delete('asha_memories');
+    await _db!.delete('emergency_contacts');
     await _db!.delete('nutrition_logs');
     await _db!.delete('hydration_logs');
     await _db!.delete('baby_growth_records');

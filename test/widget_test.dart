@@ -44,6 +44,8 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pump(const Duration(milliseconds: 400));
 
+    expect(find.text('DigiMama'), findsOneWidget);
+    expect(find.bySemanticsLabel('DigiMama logo'), findsOneWidget);
     expect(find.text('Hello, Sarah'), findsOneWidget);
     expect(find.text('Baby growth\nOverview'), findsOneWidget);
     expect(find.text('Mind Dump'), findsOneWidget);
@@ -105,6 +107,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
+<<<<<<< HEAD
     await tester.tap(find.bySemanticsLabel('Connect').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Community'), findsOneWidget);
@@ -116,18 +119,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Maternal Savings Tracker'), findsOneWidget);
     expect(find.text('Apply for Medical Health Policy'), findsOneWidget);
+=======
+    expect(find.text('DigiMama').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel('DigiMama logo').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Learn').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Learn at your own pace'), findsOneWidget);
+    expect(find.text('DigiMama').hitTestable(), findsNothing);
+>>>>>>> 1172b6075080e939d0889f41bee3561d98828332
 
     await tester.tap(find.bySemanticsLabel('Care').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Dr. Grace Nambasa'), findsOneWidget);
+    expect(find.text('DigiMama').hitTestable(), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Journey').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('CARELOOP'), findsOneWidget);
+    expect(find.text('DigiMama').hitTestable(), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Profile').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Request private help'), findsOneWidget);
+    expect(find.text('DigiMama').hitTestable(), findsNothing);
 
     // Switch language to Luganda in Profile and verify live UI update across Profile & Home
     await tester.tap(find.text('Oluganda'));
