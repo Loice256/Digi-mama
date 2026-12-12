@@ -5,6 +5,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/localization/app_localizations.dart';
 import '../../core/theme/digimama_colors.dart';
 import '../../core/theme/digimama_typography.dart';
 import '../../core/voice/voice_engine.dart';
@@ -159,12 +160,17 @@ class _AshaLiveCallScreenState extends ConsumerState<AshaLiveCallScreen>
   // ------------------------------------------------------------ voice loop
 
   Future<void> _greet() async {
-    final name = ref.read(userProfileProvider).preferredName;
-    final hello = name.isEmpty ? 'Hi Mama' : 'Hi $name';
-    await _say(
-      '$hello, I\'m here with you. How are you and the baby feeling today?',
-      mood: _asha.waveHello,
-    );
+    final name = ref.read(userProfileProvider).preferredName.trim();
+    final who = name.isEmpty ? 'Mama' : name;
+    final greeting = switch (ref.read(appLanguageProvider)) {
+      AppLanguage.en =>
+        'Hi $who, I\'m here with you. How are you and the baby feeling today?',
+      AppLanguage.sw =>
+        'Habari $who, niko hapa nawe. Wewe na mtoto mnajisikiaje leo?',
+      AppLanguage.lg =>
+        'Oli otya $who, ndi wano naawe. Ggwe n\'omwana muwulira mutya leero?',
+    };
+    await _say(greeting, mood: _asha.waveHello);
   }
 
   Future<void> _say(String text, {void Function()? mood}) async {
