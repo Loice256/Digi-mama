@@ -45,8 +45,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Hello, Sarah'), findsOneWidget);
-    expect(find.text('Today\'s Care'), findsOneWidget);
-    expect(find.text('How are you feeling today?'), findsNothing);
+    expect(find.text('Baby growth\nOverview'), findsOneWidget);
+    expect(find.text('Mind Dump'), findsOneWidget);
+    expect(find.text('Baby Growth\nTracker'), findsOneWidget);
   });
 
   testWidgets('Home dashboard navigates to Asha companion and sends message', (
@@ -63,9 +64,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
-    final askAshaBtn = find.text('Ask Asha');
-    await tester.ensureVisible(askAshaBtn);
-    await tester.tap(askAshaBtn);
+    final ashaTap = find.bySemanticsLabel('Ask Asha');
+    await tester.tap(ashaTap);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -121,11 +121,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Request private help'), findsOneWidget);
 
-    // Switch language to Luganda in Profile and verify live UI update
+    // Switch language to Luganda in Profile and verify live UI update across Profile & Home
     await tester.tap(find.text('Oluganda'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Obuyambi bwa Maama'), findsOneWidget);
     expect(find.text('OLULIMI'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Awaka').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Oli otya, Sarah'), findsOneWidget);
+    expect(find.text('Wummuza Obwongo'), findsOneWidget);
   });
 
   testWidgets('Home dashboard renders cleanly under 1.5x accessibility text scale', (

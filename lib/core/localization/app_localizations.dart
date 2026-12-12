@@ -493,4 +493,105 @@ class AppStrings {
         AppLanguage.sw =>
           'Damu nyingi, maumivu makali ya kichwa, homa, au mtoto kutocheza: nenda hospitali haraka.',
       };
+
+  // Home Dashboard localized copy
+  String trimesterFullLabel(int trimester) => switch (language) {
+        AppLanguage.en => switch (trimester) {
+            1 => '1st Trimester',
+            2 => '2nd Trimester',
+            _ => '3rd Trimester',
+          },
+        AppLanguage.lg => switch (trimester) {
+            1 => 'Ekitundu 1',
+            2 => 'Ekitundu 2',
+            _ => 'Ekitundu 3',
+          },
+        AppLanguage.sw => switch (trimester) {
+            1 => 'Muhula wa 1',
+            2 => 'Muhula wa 2',
+            _ => 'Muhula wa 3',
+          },
+      };
+
+  String weeksLeftLabel(int remainingWeeks) => switch (language) {
+        AppLanguage.en => '$remainingWeeks weeks left',
+        AppLanguage.lg => 'Wiiki $remainingWeeks zisigadde',
+        AppLanguage.sw => 'Wiki $remainingWeeks zimebaki',
+      };
+
+  String babySizeLabel(int week) {
+    if (language == AppLanguage.lg) {
+      if (week <= 8) return 'Enkula y\'ekijanjaalo';
+      if (week <= 12) return 'Enkula y\'enniimu';
+      if (week <= 16) return 'Enkula ya ovakedo';
+      if (week <= 20) return 'Enkula y\'ekivuuvu';
+      if (week <= 24) return 'Enkula y\'ekisooli';
+      if (week <= 28) return 'Enkula y\'ebiringanya';
+      if (week <= 32) return 'Enkula y\'ensujju';
+      if (week <= 36) return 'Enkula y\'eppaapaali';
+      return 'Enkula y\'owuuta';
+    }
+    if (language == AppLanguage.sw) {
+      if (week <= 8) return 'Ukubwa wa haragwe';
+      if (week <= 12) return 'Ukubwa wa ndimu';
+      if (week <= 16) return 'Ukubwa wa parachichi';
+      if (week <= 20) return 'Ukubwa wa ndizi';
+      if (week <= 24) return 'Ukubwa wa hindi';
+      if (week <= 28) return 'Ukubwa wa bilinganya';
+      if (week <= 32) return 'Ukubwa wa boga';
+      if (week <= 36) return 'Ukubwa wa papai';
+      return 'Ukubwa wa tikiti maji';
+    }
+    if (week <= 8) return 'Size of a bean';
+    if (week <= 12) return 'Size of a lime';
+    if (week <= 16) return 'Size of an avocado';
+    if (week <= 20) return 'Size of a sweet banana';
+    if (week <= 24) return 'Size of an ear of maize';
+    if (week <= 28) return 'Size of an eggplant';
+    if (week <= 32) return 'Size of a squash';
+    if (week <= 36) return 'Size of a papaya';
+    return 'Size of a watermelon';
+  }
+
+  String get crushingItLine1 => switch (language) {
+        AppLanguage.en => 'You\'re',
+        AppLanguage.lg => 'Okola',
+        AppLanguage.sw => 'Unafanya',
+      };
+
+  String get crushingItLine2 => switch (language) {
+        AppLanguage.en => 'crushing it',
+        AppLanguage.lg => 'bulungi nnyo',
+        AppLanguage.sw => 'vizuri sana',
+      };
+
+  String get crushingItSubtitle => switch (language) {
+        AppLanguage.en => 'Your baby is growing\nhealthy and strong.',
+        AppLanguage.lg => 'Omwana wo akula\nbulungi era nga mugumu.',
+        AppLanguage.sw => 'Mtoto wako anakua\nmwenye afya na nguvu.',
+      };
+
+  String get viewDetail => switch (language) {
+        AppLanguage.en => 'View Detail',
+        AppLanguage.lg => 'Laba Ebisingawo',
+        AppLanguage.sw => 'Tazama Maelezo',
+      };
+
+  String get tapAshaToTalk => switch (language) {
+        AppLanguage.en => 'Tap Asha to talk',
+        AppLanguage.lg => 'Koona ku Asha mwogere',
+        AppLanguage.sw => 'Gusa Asha kuzungumza',
+      };
+
+  String get mindDumpLabel => switch (language) {
+        AppLanguage.en => 'Mind Dump',
+        AppLanguage.lg => 'Wummuza Obwongo',
+        AppLanguage.sw => 'Tua Mawazo',
+      };
+
+  String updatesFor(String name) => switch (language) {
+        AppLanguage.en => 'Updates for $name',
+        AppLanguage.lg => 'Ebipya bya $name',
+        AppLanguage.sw => 'Taarifa za $name',
+      };
 }

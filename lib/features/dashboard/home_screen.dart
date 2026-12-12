@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/design_system/digimama_icons.dart';
 import '../../core/design_system/digimama_widgets.dart';
 import '../../core/theme/digimama_colors.dart';
 import '../../core/theme/digimama_theme.dart';
@@ -7,10 +10,15 @@ import '../../core/theme/digimama_typography.dart';
 import '../../shared/models/maternal_models.dart';
 import '../../shared/providers/app_providers.dart';
 import '../asha/asha_controller.dart';
+import '../asha/asha_mascot.dart';
 
-/// Tolan-inspired Home Dashboard centered around Asha, maternal journey progress,
-/// guilt-free Today's Care check-ins, and clean quick access to Care, Learning,
-/// Growth, Nutrition, and MamaGrow Empowerment.
+/// Iconic DigiMama Home Dashboard:
+/// - Airy off-white top canvas with avatar, greeting, Asha shortcut & notification bell
+/// - "Baby growth Overview" + Month/Week/Trimester selector
+/// - Translucent 3D baby-in-womb centerpiece + two tilted frosted-glass stat cards
+/// - Mint-green rounded bottom panel with "AI Smart Pregnancy Insights" bar
+/// - Coral "Mind Dump" card + "Baby Growth Tracker" card with pregnant woman background
+/// - Floating black rounded pill bottom navigation bar
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     super.key,
@@ -41,38 +49,88 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final AshaController _ashaController;
-  final Set<String> _completedToday = {};
+  Timer? _bounceTimer;
+  int _poseStep = 0;
 
   @override
   void initState() {
     super.initState();
-    _ashaController = AshaController(defaultMood: AshaMood.welcome)
+    _ashaController = AshaController(defaultMood: AshaMood.waveHello)
       ..waveHello();
-  }
-
-  @override
-  void dispose() {
-    _ashaController.dispose();
-    super.dispose();
-  }
-
-  void _toggleChecklistItem(String id) {
-    setState(() {
-      if (_completedToday.contains(id)) {
-        _completedToday.remove(id);
+    _bounceTimer = Timer.periodic(const Duration(milliseconds: 3000), (_) {
+      if (!mounted) return;
+      _poseStep = (_poseStep + 1) % 2;
+      if (_poseStep == 0) {
+        _ashaController.happyJump();
       } else {
-        _completedToday.add(id);
-        if (_completedToday.length >= 3) {
-          _ashaController.celebrateMilestone();
-        } else {
-          _ashaController.happyJump();
-        }
+        _ashaController.waveHello();
       }
     });
   }
 
+  @override
+  void dispose() {
+    _bounceTimer?.cancel();
+    _ashaController.dispose();
+    super.dispose();
+  }
+
+  void _showTimeframePicker() {
+    final current = ref.read(timeframeProvider);
+    final strings = ref.read(appStringsProvider);
+
+    showDigiMamaSheet(
+      context: context,
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            strings.babyGrowthOverview.replaceAll('\n', ' '),
+            style: DigiMamaTypography.cardTitle(),
+          ),
+          const SizedBox(height: 12),
+          for (final opt in TimeframeOption.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                tileColor: current == opt
+                    ? DigiMamaColors.lightMint
+                    : DigiMamaColors.canvas,
+                title: Text(
+                  switch (opt) {
+                    TimeframeOption.month => strings.timeframeMonth,
+                    TimeframeOption.week => strings.timeframeWeek,
+                    TimeframeOption.trimester => strings.timeframeTrimester,
+                  },
+                  style: DigiMamaTypography.bodyMedium().copyWith(
+                    fontWeight:
+                        current == opt ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                trailing: current == opt
+                    ? const Icon(
+                        Icons.check_circle_rounded,
+                        color: DigiMamaColors.primaryTeal,
+                      )
+                    : null,
+                onTap: () {
+                  ref.read(timeframeProvider.notifier).state = opt;
+                  Navigator.of(ctx).pop();
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   void _showNotificationsSheet() {
     final profile = ref.read(userProfileProvider);
+    final strings = ref.read(appStringsProvider);
     final metrics = ref.read(pregnancyMetricsProvider);
     final appts = ref.read(appointmentsProvider);
     final nextVisit =
@@ -86,13 +144,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Updates for ${profile.preferredName}',
-                style: DigiMamaTypography.cardTitle(),
+              Expanded(
+                child: Text(
+                  strings.updatesFor(profile.preferredName),
+                  style: DigiMamaTypography.cardTitle(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Close'),
+                child: Text(strings.close),
               ),
             ],
           ),
@@ -119,7 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Week ${metrics.completedWeeks} check-in ready with Asha!',
+                      '${strings.weekLabel(metrics.completedWeeks)} · ${strings.askAsha}',
                       style: DigiMamaTypography.bodyMedium(),
                     ),
                   ),
@@ -170,7 +232,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final profile = ref.watch(userProfileProvider);
     final strings = ref.watch(appStringsProvider);
     final metrics = ref.watch(pregnancyMetricsProvider);
-    final completedLessons = ref.watch(learningProgressProvider);
+    final timeframe = ref.watch(timeframeProvider);
 
     final navLabels = {
       DigiMamaNavTab.home: strings.navHome,
@@ -180,432 +242,678 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       DigiMamaNavTab.profile: strings.navProfile,
     };
 
+    final timeframeLabel = switch (timeframe) {
+      TimeframeOption.month => strings.timeframeMonth,
+      TimeframeOption.week => strings.timeframeWeek,
+      TimeframeOption.trimester => strings.timeframeTrimester,
+    };
+
+    final completedVal = switch (timeframe) {
+      TimeframeOption.month => '${metrics.completedWeeks}',
+      TimeframeOption.week => '${metrics.completedDays}',
+      TimeframeOption.trimester => metrics.trimesterLabel,
+    };
+    final completedUnit = switch (timeframe) {
+      TimeframeOption.month => strings.weeks,
+      TimeframeOption.week => strings.days,
+      TimeframeOption.trimester => strings.timeframeTrimester,
+    };
+
+    final remainingVal = switch (timeframe) {
+      TimeframeOption.month => '${metrics.remainingWeeks}',
+      TimeframeOption.week => '${metrics.remainingDays}',
+      TimeframeOption.trimester => '${metrics.progressPercent}%',
+    };
+    final remainingUnit = switch (timeframe) {
+      TimeframeOption.month => strings.weeks,
+      TimeframeOption.week => strings.days,
+      TimeframeOption.trimester => strings.completed,
+    };
+
     return Scaffold(
       backgroundColor: DigiMamaColors.canvas,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                children: [
-                  // Top Header: Avatar + Greeting + Notification Bell
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          label: 'Open profile for ${profile.preferredName}',
-                          child: InkWell(
-                            onTap: () =>
-                                widget.onSelectTab(DigiMamaNavTab.profile),
-                            borderRadius:
-                                BorderRadius.circular(DigiMamaRadii.pill),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // 1. Top Airy Off-White Canvas Section
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Top Header: Avatar + Hello, Sarah + Asha shortcut + Bell
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Semantics(
+                                  button: true,
+                                  label:
+                                      'Open profile for ${profile.preferredName}',
+                                  child: InkWell(
+                                    onTap: () => widget.onSelectTab(
+                                      DigiMamaNavTab.profile,
                                     ),
-                                    boxShadow: DigiMamaShadows.softCard,
-                                  ),
-                                  child: ClipOval(
-                                    child: Image.asset(
-                                      'assets/images/avatar-sarah.jpg',
-                                      fit: BoxFit.cover,
-                                      semanticLabel:
-                                          '${profile.preferredName} avatar',
+                                    borderRadius: BorderRadius.circular(
+                                      DigiMamaRadii.pill,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 48,
+                                          height: 48,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 2.5,
+                                            ),
+                                            boxShadow: DigiMamaShadows.softCard,
+                                          ),
+                                          child: ClipOval(
+                                            child: Image.asset(
+                                              'assets/images/avatar-sarah.jpg',
+                                              fit: BoxFit.cover,
+                                              semanticLabel:
+                                                  '${profile.preferredName} avatar',
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            strings.greeting(
+                                              profile.preferredName,
+                                            ),
+                                            style: DigiMamaTypography.subtitle(
+                                              color: DigiMamaColors.textHeading,
+                                            ).copyWith(
+                                              fontSize: 16.5,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        strings.greeting(profile.preferredName),
-                                        style: DigiMamaTypography.subtitle()
-                                            .copyWith(
-                                          fontWeight: FontWeight.w600,
+                              ),
+                              const SizedBox(width: 8),
+                              DigiMamaCircleIconButton(
+                                icon: const Icon(
+                                  Icons.notifications_none_rounded,
+                                  size: 22,
+                                ),
+                                onTap: _showNotificationsSheet,
+                                semanticLabel: 'Notifications',
+                                showBadge: true,
+                                size: 48,
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Title ("Baby growth Overview") + "Month v" pill
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  strings.babyGrowthOverview,
+                                  style: DigiMamaTypography.heroTitle(
+                                    color: DigiMamaColors.textHeading,
+                                  ).copyWith(
+                                    fontSize: 30,
+                                    height: 1.12,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Semantics(
+                                button: true,
+                                label: 'Select timeframe: $timeframeLabel',
+                                child: InkWell(
+                                  onTap: _showTimeframePicker,
+                                  borderRadius: BorderRadius.circular(
+                                    DigiMamaRadii.pill,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(
+                                        DigiMamaRadii.pill,
+                                      ),
+                                      boxShadow: DigiMamaShadows.softCard,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          timeframeLabel,
+                                          style: DigiMamaTypography.body(
+                                            color: DigiMamaColors.textHeading,
+                                          ).copyWith(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          size: 18,
+                                          color: DigiMamaColors.textHeading,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          // Centerpiece 3D Baby-in-Womb + Two Tilted Frosted Stat Cards + Large Bouncing Asha flush above mint card
+                          SizedBox(
+                            height: 292,
+                            width: double.infinity,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned(
+                                  top: 4,
+                                  child: GestureDetector(
+                                    onTap: widget.onOpenBabyGrowth,
+                                    child: RadialFadeMask(
+                                      child: Image.asset(
+                                        'assets/images/fetus-womb.png',
+                                        width: 224,
+                                        height: 224,
+                                        fit: BoxFit.contain,
                                       ),
-                                      Text(
-                                        '${strings.weekLabel(metrics.completedWeeks)} · ${metrics.trimesterLabel}',
-                                        style: DigiMamaTypography.caption(
-                                          color: DigiMamaColors.primaryTeal,
-                                        ).copyWith(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ),
+                                // Top-right tilted frosted card: 16 Completed Weeks
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  child: DigiMamaFrostedStatCard(
+                                    value: completedVal,
+                                    labelLine1: strings.completed,
+                                    labelLine2: completedUnit,
+                                    badgeColor: DigiMamaColors.coralCircle,
+                                    badgeIcon: const Icon(
+                                      Icons.check_rounded,
+                                      size: 18,
+                                      color: DigiMamaColors.textHeading,
+                                    ),
+                                    angleRadians: -6 * math.pi / 180,
+                                    onTap: widget.onOpenBabyGrowth,
+                                    semanticLabel:
+                                        '$completedVal ${strings.completed} $completedUnit',
+                                  ),
+                                ),
+                                // Bottom-left tilted frosted card: 24 Remaining Weeks
+                                Positioned(
+                                  bottom: 24,
+                                  left: 0,
+                                  child: DigiMamaFrostedStatCard(
+                                    value: remainingVal,
+                                    labelLine1: strings.remaining,
+                                    labelLine2: remainingUnit,
+                                    badgeColor: DigiMamaColors.skyCircle,
+                                    badgeIcon: const FetusOutlineIcon(
+                                      size: 18,
+                                      color: DigiMamaColors.textHeading,
+                                    ),
+                                    angleRadians: 6 * math.pi / 180,
+                                    onTap: widget.onOpenBabyGrowth,
+                                    semanticLabel:
+                                        '$remainingVal ${strings.remaining} $remainingUnit',
+                                  ),
+                                ),
+                                // Bottom-right large bouncing Asha sitting right on top of the mint-green card with tap pill above her
+                                Positioned(
+                                  bottom: 0,
+                                  right: 0,
+                                  child: Semantics(
+                                    button: true,
+                                    label: strings.askAsha,
+                                    excludeSemantics: true,
+                                    child: GestureDetector(
+                                      onTap: widget.onOpenAsha,
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(99),
+                                              border: Border.all(
+                                                color: DigiMamaColors.mintTop
+                                                    .withValues(alpha: 0.6),
+                                              ),
+                                              boxShadow:
+                                                  DigiMamaShadows.softCard,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.mic_rounded,
+                                                  size: 13,
+                                                  color: DigiMamaColors
+                                                      .primaryTeal,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  strings.askAsha,
+                                                  style: DigiMamaTypography
+                                                      .caption(
+                                                    color: DigiMamaColors
+                                                        .textHeading,
+                                                  ).copyWith(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IgnorePointer(
+                                            child: AshaMascot(
+                                              controller: _ashaController,
+                                              size: 146,
+                                              interactive: false,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      DigiMamaCircleIconButton(
-                        icon: const Icon(
-                          Icons.book_outlined,
-                          size: 21,
-                        ),
-                        onTap: widget.onOpenNotebook,
-                        semanticLabel: 'Asha Notebook',
-                      ),
-                      const SizedBox(width: 8),
-                      DigiMamaCircleIconButton(
-                        icon: const Icon(
-                          Icons.notifications_none_rounded,
-                          size: 22,
-                        ),
-                        onTap: _showNotificationsSheet,
-                        semanticLabel: 'Notifications',
-                        showBadge: true,
-                      ),
-                    ],
-                  ),
+                    ),
 
-                  const SizedBox(height: 16),
-
-                  // Maternal Journey Card (Baby Growth Overview + 3D Womb Thumbnail)
-                  Semantics(
-                    button: true,
-                    label: 'Open Baby Growth Tracker',
-                    child: InkWell(
-                      onTap: widget.onOpenBabyGrowth,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.bentoCard),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: DigiMamaColors.mintPanelGradient,
-                          borderRadius:
-                              BorderRadius.circular(DigiMamaRadii.bentoCard),
-                          boxShadow: DigiMamaShadows.softCard,
+                    // 2. Iconic Mint-Green Rounded Bottom Sheet Panel
+                    Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        gradient: DigiMamaColors.mintPanelGradient,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(36),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 72,
-                              height: 72,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                shape: BoxShape.circle,
-                              ),
-                              padding: const EdgeInsets.all(6),
-                              child: RadialFadeMask(
-                                child: Image.asset(
-                                  'assets/images/fetus-womb.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${strings.weekLabel(metrics.completedWeeks)} · ${metrics.remainingWeeks} ${strings.weeks.toLowerCase()} left',
-                                    style: DigiMamaTypography.cardTitle(
-                                      color: Colors.white,
-                                    ).copyWith(fontSize: 16.5),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+                            child: Column(
+                              children: [
+                                // AI Smart Pregnancy Insights Bar
+                                Semantics(
+                                  button: true,
+                                  label: strings.aiSmartInsights
+                                      .replaceAll('\n', ' '),
+                                  child: InkWell(
+                                    onTap: widget.onOpenInsights,
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.16),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.55),
+                                              width: 1.2,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: const MedicalAsteriskIcon(
+                                            size: 22,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Text(
+                                            strings.aiSmartInsights,
+                                            style: DigiMamaTypography.subtitle(
+                                              color: Colors.white,
+                                            ).copyWith(
+                                              fontSize: 16.5,
+                                              height: 1.25,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: const BoxDecoration(
+                                            color: DigiMamaColors.charcoal,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.north_east_rounded,
+                                            color: Colors.white,
+                                            size: 22,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(99),
-                                    child: LinearProgressIndicator(
-                                      value: metrics.progress.clamp(0.08, 1.0),
-                                      minHeight: 8,
-                                      backgroundColor:
-                                          Colors.white.withValues(alpha: 0.3),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        DigiMamaColors.butterCard,
+                                ),
+
+                                const SizedBox(height: 18),
+
+                                // Two Signature Pastel Bento Cards:
+                                // Left: Coral "Mind Dump" | Right: "Baby Growth Tracker" with Pregnant Woman Background
+                                Row(
+                                  children: [
+                                    // Coral Mind Dump Card with serene coral wellness background image
+                                    Expanded(
+                                      child: Semantics(
+                                        button: true,
+                                        label: strings.mindDumpLabel,
+                                        child: InkWell(
+                                          onTap: widget.onOpenMindDump,
+                                          borderRadius:
+                                              BorderRadius.circular(26),
+                                          child: ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(26),
+                                            child: Container(
+                                              constraints: const BoxConstraints(
+                                                minHeight: 156,
+                                              ),
+                                              decoration: const BoxDecoration(
+                                                color: DigiMamaColors.coralCard,
+                                              ),
+                                              child: Stack(
+                                                children: [
+                                                  Positioned.fill(
+                                                    child: Image.asset(
+                                                      'assets/images/mind_dump_bg.jpg',
+                                                      fit: BoxFit.cover,
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                    ),
+                                                  ),
+                                                  Positioned.fill(
+                                                    child: DecoratedBox(
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            LinearGradient(
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight,
+                                                          colors: [
+                                                            DigiMamaColors
+                                                                .coralCard
+                                                                .withValues(
+                                                              alpha: 0.72,
+                                                            ),
+                                                            DigiMamaColors
+                                                                .coralCard
+                                                                .withValues(
+                                                              alpha: 0.34,
+                                                            ),
+                                                            DigiMamaColors
+                                                                .coralCard
+                                                                .withValues(
+                                                              alpha: 0.76,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                      16,
+                                                    ),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .spaceBetween,
+                                                      children: [
+                                                        Container(
+                                                          width: 44,
+                                                          height: 44,
+                                                          decoration:
+                                                              const BoxDecoration(
+                                                            color:
+                                                                DigiMamaColors
+                                                                    .coralBadge,
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                          alignment:
+                                                              Alignment.center,
+                                                          child: const Icon(
+                                                            Icons.spa_outlined,
+                                                            color: Colors.white,
+                                                            size: 22,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 28,
+                                                        ),
+                                                        Text(
+                                                          strings.mindDumpLabel,
+                                                          style:
+                                                              DigiMamaTypography
+                                                                  .bentoTitle(
+                                                            color:
+                                                                DigiMamaColors
+                                                                    .textHeading,
+                                                          ).copyWith(
+                                                            fontSize: 16,
+                                                            height: 1.25,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    PregnancyCalculator.sizeComparisonForWeek(
-                                      metrics.completedWeeks,
-                                    ).split('·').first.trim(),
-                                    style: DigiMamaTypography.caption(
-                                      color: Colors.white.withValues(alpha: 0.92),
+                                    const SizedBox(width: 14),
+                                    // Baby Growth Tracker Card with Pregnant Woman Background
+                                    Expanded(
+                                      child: Semantics(
+                                        button: true,
+                                        label: strings.babyGrowthTracker
+                                            .replaceAll('\n', ' '),
+                                        child: InkWell(
+                                          onTap: widget.onOpenBabyGrowth,
+                                          borderRadius:
+                                              BorderRadius.circular(26),
+                                          child: ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(26),
+                                            child: Container(
+                                              constraints: const BoxConstraints(
+                                                minHeight: 156,
+                                              ),
+                                              decoration: const BoxDecoration(
+                                                color:
+                                                    DigiMamaColors.butterCard,
+                                              ),
+                                              child: Stack(
+                                                children: [
+                                                  Positioned.fill(
+                                                    child: Image.asset(
+                                                      'assets/images/crushing_it_belly.jpg',
+                                                      fit: BoxFit.cover,
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                    ),
+                                                  ),
+                                                  // Warm golden translucent gradient scrim so image shines while text stays crisp
+                                                  Positioned.fill(
+                                                    child: DecoratedBox(
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            LinearGradient(
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight,
+                                                          colors: [
+                                                            DigiMamaColors
+                                                                .butterCard
+                                                                .withValues(
+                                                              alpha: 0.76,
+                                                            ),
+                                                            DigiMamaColors
+                                                                .butterCard
+                                                                .withValues(
+                                                              alpha: 0.42,
+                                                            ),
+                                                            DigiMamaColors
+                                                                .butterCard
+                                                                .withValues(
+                                                              alpha: 0.84,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                      16,
+                                                    ),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .spaceBetween,
+                                                      children: [
+                                                        Container(
+                                                          width: 44,
+                                                          height: 44,
+                                                          decoration:
+                                                              const BoxDecoration(
+                                                            color: Color(
+                                                              0xFFB9A671,
+                                                            ),
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                          alignment:
+                                                              Alignment.center,
+                                                          child:
+                                                              const BabySmileIcon(
+                                                            size: 22,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 28,
+                                                        ),
+                                                        Text(
+                                                          strings
+                                                              .babyGrowthTracker,
+                                                          style:
+                                                              DigiMamaTypography
+                                                                  .bentoTitle(
+                                                            color:
+                                                                DigiMamaColors
+                                                                    .textHeading,
+                                                          ).copyWith(
+                                                            fontSize: 16,
+                                                            height: 1.25,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Today's Care Checklist (Guilt-Free Interactive Pills)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius:
-                          BorderRadius.circular(DigiMamaRadii.bentoCard),
-                      boxShadow: DigiMamaShadows.softCard,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Today\'s Care',
-                                style: DigiMamaTypography.bodyMedium()
-                                    .copyWith(fontWeight: FontWeight.w600),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${_completedToday.length}/3',
-                                  style: DigiMamaTypography.caption(
-                                    color: DigiMamaColors.primaryTeal,
-                                  ).copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 16,
-                                  color: DigiMamaColors.butterHeadingAccent,
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _DailyCareChip(
-                              icon: Icons.water_drop_outlined,
-                              label: 'Clean water',
-                              done: _completedToday.contains('water'),
-                              onTap: () => _toggleChecklistItem('water'),
-                            ),
-                            _DailyCareChip(
-                              icon: Icons.eco_outlined,
-                              label: 'Nutrition',
-                              done: _completedToday.contains('food'),
-                              onTap: () => _toggleChecklistItem('food'),
-                            ),
-                            _DailyCareChip(
-                              icon: Icons.menu_book_rounded,
-                              label: 'Lesson (${completedLessons.length}/5)',
-                              done: _completedToday.contains('lesson'),
-                              onTap: () => _toggleChecklistItem('lesson'),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+
+                          // 3. Floating Black Rounded Pill Bottom Navigation Bar (unchanged!)
+                          DigiMamaFloatingBottomNav(
+                            activeTab: DigiMamaNavTab.home,
+                            onSelect: widget.onSelectTab,
+                            labels: navLabels,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Quick Action Bento Grid: Ask Asha (waving), Mind Dump, Nutrition, MamaGrow
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _QuickBentoTile(
-                          color: DigiMamaColors.mintPill,
-                          icon: Icons.mic_rounded,
-                          mascotAsset: AshaMood.waveHello.assetPath,
-                          label: strings.askAsha,
-                          onTap: widget.onOpenAsha,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _QuickBentoTile(
-                          color: DigiMamaColors.coralCard,
-                          icon: Icons.spa_outlined,
-                          label: 'Mind Dump',
-                          onTap: widget.onOpenMindDump,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _QuickBentoTile(
-                          color: DigiMamaColors.skyCard,
-                          icon: Icons.restaurant_rounded,
-                          label: strings.nutritionTab,
-                          onTap: widget.onOpenNutrition,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _QuickBentoTile(
-                          color: DigiMamaColors.butterCard,
-                          icon: Icons.savings_rounded,
-                          label: 'MamaGrow',
-                          onTap: widget.onOpenEmpowerment,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-
-            DigiMamaFloatingBottomNav(
-              activeTab: DigiMamaNavTab.home,
-              onSelect: widget.onSelectTab,
-              labels: navLabels,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DailyCareChip extends StatelessWidget {
-  const _DailyCareChip({
-    required this.icon,
-    required this.label,
-    required this.done,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool done;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(DigiMamaRadii.pill),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: done ? DigiMamaColors.lightMint : DigiMamaColors.canvas,
-          borderRadius: BorderRadius.circular(DigiMamaRadii.pill),
-          border: Border.all(
-            color: done ? DigiMamaColors.primaryTeal : Colors.transparent,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              done ? Icons.check_circle_rounded : icon,
-              size: 16,
-              color: done
-                  ? DigiMamaColors.primaryTeal
-                  : DigiMamaColors.textSecondary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: DigiMamaTypography.caption(
-                color: done
-                    ? DigiMamaColors.primaryTeal
-                    : DigiMamaColors.charcoal,
-              ).copyWith(fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickBentoTile extends StatelessWidget {
-  const _QuickBentoTile({
-    required this.color,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.mascotAsset,
-  });
-
-  final Color color;
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final String? mascotAsset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(DigiMamaRadii.milestoneCard),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 96),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(DigiMamaRadii.milestoneCard),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (mascotAsset != null)
-                Image.asset(
-                  mascotAsset!,
-                  width: 44,
-                  height: 44,
-                  fit: BoxFit.contain,
-                )
-              else
-                Icon(icon, size: 26, color: DigiMamaColors.charcoal),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: DigiMamaTypography.caption(
-                  color: DigiMamaColors.charcoal,
-                ).copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
